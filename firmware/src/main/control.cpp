@@ -128,6 +128,7 @@ ControlConfig defaultControlConfig()
     // last few degrees onto its stops. (Forearm 70 deg down with the upper arm vertical put the handle into the table.)
     const float rest[kNumJoints] = {0.0f, -82.0f * kPi / 180.0f, -80.0f * kPi / 180.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     for (int i = 0; i < kNumJoints; ++i) c.autoRest.qRest[i] = rest[i];
+    c.hand = Hand::Right;
     return c;
 }
 
@@ -296,8 +297,8 @@ void Controller::step(const ControlInput& in, float dt, ControlOutput& out)
     for (int i = 0; i < kNumJoints; ++i) lastQ_[i] = in.q[i];
     if (!haveQ_) { haveQ_ = true; for (int i = 0; i < kNumJoints; ++i) idleAnchor_[i] = in.q[i]; }
 
-    forwardKinematics(in.q, out.frames);
-    gravityTorque(out.frames, out.tauGravity);
+    forwardKinematics(in.q, out.frames, cfg_.hand);
+    gravityTorque(out.frames, out.tauGravity, cfg_.hand);
     out.tauSpring2 = springTorque(cfg_.spring, in.q[1]);
 
     // anchors of the orientation lock and the guide: the pose of the tick they were switched on

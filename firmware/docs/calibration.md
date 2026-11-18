@@ -34,14 +34,16 @@ constants `kt`, the measured `cur_reg_per_unit`, and the last calibration messag
 
 | What | Where | Same on every arm? |
 |---|---|---|
-| Joint directions (`kJointDir`: J1 and the trigger reversed), stop angles (`kStopDeg`), DH model | firmware, `src/main/arm_design.h` and `raft_model.h` | yes: change them in the code |
+| Joint directions (`kJointDir`: J1 and the trigger reversed; `jointDir` turns the trigger back for a left-hand handle), stop angles (`kStopDeg`), DH model (with the left-hand handle's trigger hinge and mass properties, `GRIP_*_LEFT`, `LINKS_LEFT`) | firmware, `src/main/arm_design.h` and `raft_model.h` | yes: change them in the code |
+| The hand the handle is built for (`set_hand`, Settings, This arm): right or left | the stored settings below | no: how this arm is built |
 | The servo's current direction (`kCurrentSign` = -1: a positive goal current turns the HLS3606 toward lower encoder counts, measured on the first arm) | firmware, `src/main/control.h` | yes: a property of the servo model |
 | The servo's current register unit: 3.25 mA (not the vendor example's 6.5: with 6.5 the arm needed twice the model's current, while the datasheet Kt 0.441 Nm/A and the CAD masses fit 3.25), and the cap of 400 units = the 1.3 A stall current | default in `src/main/control.cpp`, stored per arm as `ma_per_unit` | yes |
 | Encoder zeros, torque constants and friction, current unit, ranges, spring, gravity scale, teleoperation settings, PAR6 address | the ESP32's flash: NVS namespace `raft`, key `cfg`, one 308-byte blob with a CRC, written by `save` | no: measured per arm |
 
 The blob survives power-offs and firmware updates (a normal upload does not touch NVS; only a full flash erase
-does). It still has a direction field per joint for its layout, but the firmware always puts `kJointDir` there,
-whatever was stored.
+does). It still has a direction field per joint for its layout, but the firmware always puts the design's direction
+for the stored hand there, whatever was stored. Switching the hand clears the trigger's zero and measured range: the
+trigger servo goes into the other handle, so catch the trigger at its stop again.
 
 ## 1. Zero at the mechanical stops (recommended)
 

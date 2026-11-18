@@ -22,7 +22,44 @@ int main()
     const raft::ModelSelfTestResult r = raft::runModelSelfTest();
     std::printf("  %d cases: TCP pos %.2e m, rot %.2e, gravity %.2e Nm, rpy %.2e rad\n",
                 r.cases, r.maxPosErr, r.maxRotErr, r.maxTauErr, r.maxRpyErr);
-    check(r.pass, "model matches the generator within the boot thresholds");
+    check(r.pass, "model matches the generator within the boot thresholds (both handles)");
+
+    std::printf("=== Left-hand handle ===\n");
+    {
+        // the wrist twisted so the handle's and the trigger's offsets across the mirror plane load J4..J7
+        const float q[7] = {0.3f, 0.5f, -0.4f, 1.1f, -0.8f, 0.7f, -0.3f};
+        float tr[7], tl[7];
+        raft::gravityTorque(q, tr);
+        raft::gravityTorque(q, tl, raft::Hand::Left);
+        double dArm = 0, dWrist = 0;
+        for (int i = 0; i < 7; ++i) { const double e = std::fabs(tl[i] - tr[i]); if (i < 3) dArm = std::fmax(dArm, e); else dWrist = std::fmax(dWrist, e); }
+        std::printf("  left minus right gravity torque: J1..J3 up to %.4f Nm, J4..J7 up to %.4f Nm\n", dArm, dWrist);
+        check(dWrist > 1e-3, "the mirrored handle and trigger change the wrist joints' gravity torque");
+        raft::Frame TR[raft::kNumFrames], TL[raft::kNumFrames];
+        raft::forwardKinematics(q, TR);
+        raft::forwardKinematics(q, TL, raft::Hand::Left);
+        double dFrames = 0, dHinge = 0;
+        for (int f = 0; f < 7; ++f) for (int k = 0; k < 9; ++k) dFrames = std::fmax(dFrames, std::fabs(TL[f].R[k] - TR[f].R[k]));
+        // the hinge in DH frame 6: the left one is the right one mirrored in y (the arm's own plane)
+        float hr[3], hl[3];
+        for (int k = 0; k < 3; ++k) {
+            hr[k] = hl[k] = 0.0f;
+            for (int i = 0; i < 3; ++i) { hr[k] += TR[6].R[3 * i + k] * (TR[7].p[i] - TR[6].p[i]); hl[k] += TR[6].R[3 * i + k] * (TL[7].p[i] - TR[6].p[i]); }
+        }
+        dHinge = std::fmax(std::fabs(hl[0] - hr[0]), std::fmax(std::fabs(hl[1] + hr[1]), std::fabs(hl[2] - hr[2])));
+        check(dFrames == 0.0 && dHinge < 1e-6 && std::fabs(hr[1] + 0.01129f) < 1e-6,
+              "left hand: DH frames 0..6 unchanged, the trigger hinge mirrored across y = 0 of DH frame 6 (11.29 mm to the other side)");
+        raft::ControlConfig lc = raft::defaultControlConfig();
+        lc.hand = raft::Hand::Left;
+        raft::Controller lctl(lc);
+        raft::ControlInput lin = {};
+        for (int i = 0; i < 7; ++i) { lin.q[i] = q[i]; lin.tempC[i] = 35.0f; }
+        raft::ControlOutput lout;
+        lctl.step(lin, 0.005f, lout);
+        bool same = true;
+        for (int i = 0; i < 7; ++i) same = same && std::fabs(lout.tauGravity[i] - tl[i]) < 1e-6f;
+        check(same, "a controller configured for the left hand uses the left-hand gravity model");
+    }
 
     std::printf("=== Controller ===\n");
     raft::ControlConfig cfg = raft::defaultControlConfig();

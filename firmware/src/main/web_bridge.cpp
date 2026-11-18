@@ -137,8 +137,11 @@ size_t WebBridge::hello(char* out, size_t cap)
     }
     add(out, cap, n, "], \"grip_r\": [");
     for (int i = 0; i < 9; ++i) add(out, cap, n, "%s%.8f", i ? ", " : "", (double)raft_model::GRIP_R[i]);
-    add(out, cap, n, "], \"grip_p\": [%.6f, %.6f, %.6f], \"lim_deg\": [",
+    add(out, cap, n, "], \"grip_p\": [%.6f, %.6f, %.6f], \"grip_r_left\": [",
         (double)raft_model::GRIP_P[0], (double)raft_model::GRIP_P[1], (double)raft_model::GRIP_P[2]);
+    for (int i = 0; i < 9; ++i) add(out, cap, n, "%s%.8f", i ? ", " : "", (double)raft_model::GRIP_R_LEFT[i]);   // the left-hand arm's hinge
+    add(out, cap, n, "], \"grip_p_left\": [%.6f, %.6f, %.6f], \"lim_deg\": [",
+        (double)raft_model::GRIP_P_LEFT[0], (double)raft_model::GRIP_P_LEFT[1], (double)raft_model::GRIP_P_LEFT[2]);
     for (int i = 0; i < kNumJoints; ++i)
         add(out, cap, n, "%s[%.1f, %.1f]", i ? ", " : "", (double)(qMin[i] * kRadToDeg), (double)(qMax[i] * kRadToDeg));
     add(out, cap, n, "], \"rest_deg\": [");

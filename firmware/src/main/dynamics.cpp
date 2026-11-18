@@ -9,14 +9,15 @@ namespace raft {
 // the holding torque of joint i is minus the moment about that joint's axis:
 //     tau_i = -z_i . (n - o_i x f)
 // Gravity is along -z of the base, so f = (0, 0, fz) and the z component of n stays zero.
-void gravityTorque(const Frame T[kNumFrames], float tau[kNumJoints])
+void gravityTorque(const Frame T[kNumFrames], float tau[kNumJoints], Hand hand)
 {
+    const raft_model::LinkInertial* links = hand == Hand::Left ? raft_model::LINKS_LEFT : raft_model::LINKS;
     float fz = 0.0f;           // total distal gravity force, z component (N)
     float nx = 0.0f, ny = 0.0f; // its moment about the base origin (Nm)
 
     for (int i = kNumJoints - 1; i >= 0; --i) {
         const Frame& L = T[i + 1];                     // link i's frame (link 6 = trigger -> hinge frame)
-        const raft_model::LinkInertial& li = raft_model::LINKS[i];
+        const raft_model::LinkInertial& li = links[i];
         const float cx = L.R[0] * li.r[0] + L.R[1] * li.r[1] + L.R[2] * li.r[2] + L.p[0];
         const float cy = L.R[3] * li.r[0] + L.R[4] * li.r[1] + L.R[5] * li.r[2] + L.p[1];
         const float w = -li.m * raft_model::GRAVITY;
@@ -33,11 +34,11 @@ void gravityTorque(const Frame T[kNumFrames], float tau[kNumJoints])
     }
 }
 
-void gravityTorque(const float q[kNumJoints], float tau[kNumJoints])
+void gravityTorque(const float q[kNumJoints], float tau[kNumJoints], Hand hand)
 {
     Frame T[kNumFrames];
-    forwardKinematics(q, T);
-    gravityTorque(T, tau);
+    forwardKinematics(q, T, hand);
+    gravityTorque(T, tau, hand);
 }
 
 }  // namespace raft

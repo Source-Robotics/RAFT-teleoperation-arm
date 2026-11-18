@@ -10,12 +10,23 @@
 namespace raft {
 
 // Servo ticks against the model's + direction (PAR6's): how each servo sits in the arm. J1 and the trigger turn
-// the other way round (first arm, 2026-11-02).
+// the other way round (first arm, 2026-11-02). These are the right-hand arm's; use jointDir() for the arm's hand.
 constexpr int8_t kJointDir[kNumJoints] = {-1, 1, 1, 1, 1, 1, -1};
+
+// The direction for an arm built for `hand` (kinematics.h): in the left-hand handle the trigger servo sits in the
+// mirrored pocket, so it turns the other way round against the trigger; every other servo sits as in the right arm.
+constexpr int kTriggerJoint = 6;
+constexpr int8_t jointDir(int joint, Hand hand)
+{
+    return (joint == kTriggerJoint && hand == Hand::Left) ? (int8_t)-kJointDir[joint] : kJointDir[joint];
+}
 
 // The mechanical stop of every joint, as the angle the joint reads there (CAD convention: 0 in the standby pose).
 // Measured on the first arm: how far each joint moves from its stop to standby (2026-11-02). The trigger's stop is 39.63 deg
 // past the pose where the trigger is parallel to the handle's face, which is its zero.
+// A left-hand arm uses the same angles, not yet measured on one: its trigger and its stop are the mirror image of the
+// right arm's, so the trigger angle at the stop is the same; J6's stop screw and the handle's tab against it lie in
+// the mirror plane, and a CAD sweep of the mirrored handle gives J6 +-147.25 deg against the right arm's +-147.5 deg.
 constexpr float kStopDeg[kNumJoints] = {-136.28f, -83.96f, 92.81f, -158.56f, 119.72f, 149.37f, 39.63f};
 
 // Damping in Gravity mode, Nm s/rad: the servos' gears run so easily from the joint side that a light wrist joint keeps

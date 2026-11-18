@@ -1,7 +1,8 @@
 // Everything the RAFT keeps across power cycles: calibration, spring, network, behaviour settings.
 // One POD blob with a magic, a version and a CRC32; the ESP32 keeps it in NVS (nvs_store.cpp), the PC tests
 // in RAM. Older blobs (version 1: before the measured ranges and the teleop settings; 2: before the friction
-// compensation; 3: before the arm name) still load. Portable.
+// compensation; 3: before the arm name) still load. The hand (2026-11-18) took a byte that was reserved and always 0
+// in version 4, so it needed no new version: every arm saved before reads as right-handed. Portable.
 #pragma once
 
 #include <stddef.h>
@@ -18,7 +19,7 @@ constexpr size_t kArmNameMax = 20;           // characters of the arm name (set_
 
 struct JointCal {
     int16_t zeroTicks;     // raw reading in the CAD zero pose
-    int8_t  dir;           // +1 / -1: servo ticks and current vs model +z. Always kJointDir (arm_design.h); kept for the blob layout
+    int8_t  dir;           // +1 / -1: servo ticks and current vs model +z. Always jointDir(i, hand) (arm_design.h); kept for the blob layout
     uint8_t flags;         // CAL_ZERO | CAL_DIR | CAL_KT | CAL_RANGE
     float   ktNmPerA;      // output torque per amp (trimmed by the torque calibration)
     float   frictionNm;    // Coulomb friction from the torque calibration (friction compensation, simulator)
@@ -57,7 +58,8 @@ struct PersistentConfig {
     char     piHost[40];         // PAR6 runtime host for teleoperation ("" = not set)
     char     streamHost[40];     // leader frame destination ("" = the command client's address)
     uint16_t streamPort;
-    uint16_t reserved;
+    uint8_t  hand;               // the handle fitted: Hand (kinematics.h), 0 right, 1 left (a reserved byte before)
+    uint8_t  reserved;
     TeleopSettings teleop;
     float    holdFriction;       // friction compensation (holding): extra push against gravity, x the gravity load (v3)
     char     armName[24];        // "" = unnamed (hostname raft-leader); otherwise a-z, 0-9 and '-', see armNameValid (v4)
@@ -74,6 +76,12 @@ bool deserializeConfig(const uint8_t* buf, size_t len, PersistentConfig& out);
 // Persistent settings -> controller configuration (everything else keeps the controller defaults).
 void applyConfig(const PersistentConfig& p, ControlConfig& c);
 bool fullyCalibrated(const PersistentConfig& p);    // a zero on every joint (the directions are fixed)
+Hand configHand(const PersistentConfig& p);         // the stored hand; anything but 1 is the right hand
+// Switches the stored settings to the other handle: the trigger's direction flips and its zero and measured range
+// are cleared (the trigger servo moves into the other handle, so it must be caught at its stop again), and a measured
+// J6 range is mirrored (the J6 stop is the mirror image: [lo, hi] becomes [-hi, -lo]). J6's zero stays: the handle
+// comes off J6's horn, the horn stays on the servo. Returns false (and changes nothing) when `hand` is already set.
+bool setConfigHand(PersistentConfig& p, Hand hand);
 // The arm name, so several arms on one network can be told apart: it becomes the network name raft-<name>(.local)
 // and shows in the web UI. Valid: empty, or 1 to kArmNameMax of a-z, 0-9 and '-', not starting or ending with '-'
 // (a DNS label). normalizeArmName() lowercases `in` into `out` (cap >= kArmNameMax + 1) and checks it.

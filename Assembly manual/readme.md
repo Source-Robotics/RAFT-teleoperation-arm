@@ -132,6 +132,12 @@ Fix the Gripper trigger to the trigger servo's horn with 4 × M2.
 
 ![Step 8](images/08_trigger.png)
 
+**A left-hand arm.** The parts as drawn make a right-hand arm: at standby its grip points out to the arm's right.
+For the left hand, print the Gripper handle and the Gripper trigger mirrored, so the grip points out to the left: the
+arm's mirror image. Every other part, and the J6 stop screw (step 6b), stay as they are: the screw lies in the mirror
+plane. The trigger servo then sits the other way round in its pocket. In the web UI, set Settings, This arm, Handle
+to Left hand, then catch the trigger at its stop again (Calibrate).
+
 ### 9. ESP32-PoE onto its three posts
 
 Lay the ESP32-PoE on the three posts of the Base plate, with its Ethernet jack at the plate's edge: its three mounting

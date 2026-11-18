@@ -103,7 +103,8 @@ convention, or null), `engaged`, `hold`, `precision`, `locks`, `orient_lock`, `g
 | `set_friction` | `joint`, `nm` 0 to 0.2 | Sets the Coulomb friction the compensation uses (normally measured by `calib_torque`). |
 | `save` | | Writes all settings to flash (NVS). Refused while the arm is busy (see above). |
 | `load` | | Reloads the saved settings (LIMP only). |
-| `defaults` | | Back to factory settings, not saved (LIMP only). The arm name stays. |
+| `defaults` | | Back to factory settings, not saved (LIMP only). The arm name and the hand stay. |
+| `set_hand` | `hand`: `"right"` or `"left"` | The hand the handle is built for (LIMP only; not during a calibration, teleoperation or a replay). A left-hand arm is the right one's mirror image: the Gripper handle and the Gripper trigger printed mirrored across the arm's own plane, so the grip points out to the arm's other side. Left flips the trigger servo's direction, switches the model to the mirrored handle and trigger hinge (gravity, the 3D view), clears the trigger's zero and measured range (catch it at its stop again: `calib_stop` joint 7, then `save`) and mirrors a measured J6 range. The status reports `"hand"`. |
 | `set_name` | `name`: up to 20 of a-z, 0-9 and '-' (capitals are lowercased), `""` to remove it | Names the arm, so several arms on one network can be told apart: the web UI shows the name at once; after `save` and a restart the arm answers at raft-*name*.local (unnamed: raft-leader.local). Allowed at any time. |
 
 A calibration result takes effect at once. Use `save` to keep it across power cycles. Settings saved by an older

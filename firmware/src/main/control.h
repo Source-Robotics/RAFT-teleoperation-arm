@@ -108,6 +108,7 @@ struct ControlConfig {
     float   guideDNsPerM;
     SpringModel spring;
     AutoRest autoRest;
+    Hand    hand;             // the handle fitted (kinematics.h): which link inertials the gravity model uses
 };
 
 ControlConfig defaultControlConfig();

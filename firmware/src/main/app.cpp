@@ -571,8 +571,8 @@ size_t App::formatStatus(const StatusSnapshot& s, char* out, size_t cap)
     jsonSafe(s.streamHost, st, sizeof(st));
     char name[sizeof(pc.armName)];
     jsonSafe(pc.armName, name, sizeof(name));
-    o.add("{\"ok\": true, \"name\": \"%s\", \"mode\": \"%s\", \"fault\": \"%s\", \"model_ok\": %s, \"calibrated\": %s, \"cal_flags\": [",
-          name, modeName(s.mode), s.fault, s.modelOk ? "true" : "false", s.calibrated ? "true" : "false");
+    o.add("{\"ok\": true, \"name\": \"%s\", \"hand\": \"%s\", \"mode\": \"%s\", \"fault\": \"%s\", \"model_ok\": %s, \"calibrated\": %s, \"cal_flags\": [",
+          name, configHand(pc) == Hand::Left ? "left" : "right", modeName(s.mode), s.fault, s.modelOk ? "true" : "false", s.calibrated ? "true" : "false");
     for (int i = 0; i < kNumJoints; ++i) o.add("%s%d", i ? ", " : "", (int)pc.joint[i].flags);
     o.add("], ");
     o.degs("q_deg", s.q, kNumJoints);
@@ -855,7 +855,7 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
         return cal_.startZero() ? reply(out, cap, true, "\"calib\": \"zero: sampling 0.5 s\"") : reply(out, cap, false, "\"error\": \"busy\"");
     }
     if (!strcmp(cmd, "calib_dir") || !strcmp(cmd, "set_dir"))
-        return reply(out, cap, false, "\"error\": \"the joint directions are fixed for this design (kJointDir in arm_design.h)\"");
+        return reply(out, cap, false, "\"error\": \"the joint directions are fixed for this design (jointDir in arm_design.h; the trigger's follows set_hand)\"");
     if (!strcmp(cmd, "calib_stop")) {
         if (!jointOk) return reply(out, cap, false, "\"error\": \"joint 1..7\"");
         if (busy(why, sizeof(why), false)) return reply(out, cap, false, "\"error\": \"%s\"", why);
@@ -865,7 +865,7 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
             if (!(v > -179.0 && v < 179.0)) return reply(out, cap, false, "\"error\": \"deg -179..179 (0 = standby)\"");
             deg = v;
         }
-        return cal_.startStop(joint - 1, (float)(deg * kPi / 180.0), kJointDir[joint - 1])
+        return cal_.startStop(joint - 1, (float)(deg * kPi / 180.0), pc_.joint[joint - 1].dir)   // jointDir for the hand
                    ? reply(out, cap, true, "\"calib\": \"hold J%d still against its stop (%.2f deg)\"", joint, deg)
                    : reply(out, cap, false, "\"error\": \"busy\"");
     }
@@ -925,8 +925,11 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
         if (busy(why, sizeof(why), true)) return reply(out, cap, false, "\"error\": \"%s\"", why);
         char name[sizeof(pc_.armName)];
         memcpy(name, pc_.armName, sizeof(name));
-        defaultPersistentConfig(pc_); rebuildControlConfig(); resetUnwrap();
+        const Hand hand = configHand(pc_);
+        defaultPersistentConfig(pc_);
         memcpy(pc_.armName, name, sizeof(name));   // the name stays: it is the arm's address on the network
+        setConfigHand(pc_, hand);                  // and the hand: it is how the arm is built
+        rebuildControlConfig(); resetUnwrap();
         return reply(out, cap, true, "\"defaults\": true, \"note\": \"not saved\"");
     }
     // ---- teleoperation and streaming
@@ -1170,6 +1173,17 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
         armHostname(pc_.armName, host, sizeof(host));
         return reply(out, cap, true, "\"name\": \"%s\", \"host\": \"%s.local\", \"note\": \"save, then restart: the network name changes at the next boot\"",
                      pc_.armName, host);
+    }
+    if (!strcmp(cmd, "set_hand")) {
+        char in[16];
+        if (!json::getString(line, "hand", in, sizeof(in)) || (strcmp(in, "right") && strcmp(in, "left")))
+            return reply(out, cap, false, "\"error\": \"hand: right | left\"");
+        const Hand hand = strcmp(in, "left") ? Hand::Right : Hand::Left;
+        if (configHand(pc_) == hand) return reply(out, cap, true, "\"hand\": \"%s\"", in);
+        if (busy(why, sizeof(why), true)) return reply(out, cap, false, "\"error\": \"%s\"", why);   // limp: the trigger turns the other way
+        setConfigHand(pc_, hand);
+        rebuildControlConfig(); resetUnwrap();
+        return reply(out, cap, true, "\"hand\": \"%s\", \"note\": \"the trigger servo turns the other way now: catch the trigger at its stop again (calib_stop joint 7), then save\"", in);
     }
     if (!strcmp(cmd, "stream")) {
         char host[40];

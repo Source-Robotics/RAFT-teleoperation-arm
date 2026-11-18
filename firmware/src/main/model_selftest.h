@@ -8,7 +8,7 @@ struct ModelSelfTestResult {
     int   cases;
     float maxPosErr;   // m, TCP position
     float maxRotErr;   // TCP rotation matrix entries
-    float maxTauErr;   // Nm, gravity torque
+    float maxTauErr;   // Nm, gravity torque (the right- and the left-hand arm)
     float maxRpyErr;   // rad, TCP roll/pitch/yaw (cases away from the pitch = +-90 deg singularity)
     bool  pass;
 };

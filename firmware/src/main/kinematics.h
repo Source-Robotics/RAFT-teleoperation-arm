@@ -3,10 +3,19 @@
 // (tools/sim/build.cmd runs it against golden_vectors.h and inside the MuJoCo simulator).
 #pragma once
 
+#include <stdint.h>
+
 namespace raft {
 
 constexpr int kNumJoints = 7;   // J1..J6 + gripper trigger
 constexpr int kNumFrames = 8;   // base, DH frames 1..6, trigger hinge
+
+// The hand the handle is built for. A left-hand arm is the right one's mirror image: the Gripper handle and the
+// Gripper trigger printed mirrored across the arm's own plane (y = 0 of DH frame 6, through the J6 axis), so the grip
+// points out to the other side. DH frames 0..6 stay as they are; the trigger's hinge frame is the mirrored one
+// (raft_model::GRIP_R_LEFT, GRIP_P_LEFT; the trigger angle keeps its meaning), the two links' mass properties are
+// mirrored (raft_model::LINKS_LEFT) and the trigger servo turns the other way round (jointDir, arm_design.h).
+enum class Hand : uint8_t { Right = 0, Left = 1 };
 
 // Rigid transform in the base frame: row-major rotation R and translation p in metres.
 struct Frame {
@@ -16,8 +25,8 @@ struct Frame {
 
 // q: joint angles in the CAD convention (rad). q = 0 is the CAD / PAR6 standby pose.
 // out[0] = base (identity), out[i] = DH frame i for i = 1..6 (out[6] is the TCP),
-// out[7] = trigger hinge frame, already rotated by q[6].
-void forwardKinematics(const float q[kNumJoints], Frame out[kNumFrames]);
+// out[7] = trigger hinge frame, already rotated by q[6] (the hand's: only out[7] depends on it).
+void forwardKinematics(const float q[kNumJoints], Frame out[kNumFrames], Hand hand = Hand::Right);
 
 // Geometric Jacobian of the TCP (DH frame 6) for J1..J6, from a forward-kinematics result:
 // [v; w] = J * qd with v (m/s) and w (rad/s) in the base frame. Row-major J[6][6].

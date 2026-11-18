@@ -50,7 +50,7 @@ float wrapPi(float x)
     return x;
 }
 
-void forwardKinematics(const float q[kNumJoints], Frame out[kNumFrames])
+void forwardKinematics(const float q[kNumJoints], Frame out[kNumFrames], Hand hand)
 {
     Frame& base = out[0];
     for (int k = 0; k < 9; ++k) base.R[k] = (k % 4 == 0) ? 1.0f : 0.0f;
@@ -62,10 +62,13 @@ void forwardKinematics(const float q[kNumJoints], Frame out[kNumFrames])
         compose(out[i], A, out[i + 1]);
     }
 
-    // trigger: fixed hinge frame relative to DH frame 6, then Rz(q7)
+    // trigger: fixed hinge frame relative to DH frame 6 (the mirrored one on a left-hand arm), then Rz(q7)
+    const bool left = hand == Hand::Left;
+    const float* gr = left ? raft_model::GRIP_R_LEFT : raft_model::GRIP_R;
+    const float* gp = left ? raft_model::GRIP_P_LEFT : raft_model::GRIP_P;
     Frame H;
-    for (int k = 0; k < 9; ++k) H.R[k] = raft_model::GRIP_R[k];
-    for (int k = 0; k < 3; ++k) H.p[k] = raft_model::GRIP_P[k];
+    for (int k = 0; k < 9; ++k) H.R[k] = gr[k];
+    for (int k = 0; k < 3; ++k) H.p[k] = gp[k];
     Frame Rz;
     const float c = cosf(q[6]), s = sinf(q[6]);
     Rz.R[0] = c;    Rz.R[1] = -s;   Rz.R[2] = 0.0f;

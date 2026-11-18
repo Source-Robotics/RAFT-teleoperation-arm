@@ -94,6 +94,8 @@ bool upgradeV3(const uint8_t* buf, PersistentConfig& out)
     c.size = (uint16_t)sizeof(PersistentConfig);
     c.piHost[sizeof(c.piHost) - 1] = '\0';
     c.streamHost[sizeof(c.streamHost) - 1] = '\0';
+    c.hand = (uint8_t)Hand::Right;   // version 3 had a reserved 0 here
+    c.reserved = 0;
     for (int i = 0; i < kNumJoints; ++i) { c.joint[i].dir = kJointDir[i]; c.joint[i].flags |= CAL_DIR; }
     out = c;
     return true;
@@ -236,7 +238,8 @@ bool deserializeConfig(const uint8_t* buf, size_t len, PersistentConfig& out)
     t.streamHost[sizeof(t.streamHost) - 1] = '\0';
     t.armName[sizeof(t.armName) - 1] = '\0';
     if (!armNameValid(t.armName)) t.armName[0] = '\0';
-    for (int i = 0; i < kNumJoints; ++i) { t.joint[i].dir = kJointDir[i]; t.joint[i].flags |= CAL_DIR; }   // design, not stored
+    if (t.hand != (uint8_t)Hand::Left) t.hand = (uint8_t)Hand::Right;
+    for (int i = 0; i < kNumJoints; ++i) { t.joint[i].dir = jointDir(i, (Hand)t.hand); t.joint[i].flags |= CAL_DIR; }   // design, not stored
     out = t;
     return true;
 }
@@ -274,9 +277,11 @@ void armHostname(const char* name, char* out, size_t cap)
 
 void applyConfig(const PersistentConfig& p, ControlConfig& c)
 {
+    const Hand hand = configHand(p);
+    c.hand = hand;
     for (int i = 0; i < kNumJoints; ++i) {
         const JointCal& j = p.joint[i];
-        c.joint[i].dir = kJointDir[i];
+        c.joint[i].dir = jointDir(i, hand);
         c.joint[i].ktNmPerA = j.ktNmPerA;
         c.joint[i].frictionNm = j.frictionNm;
         if ((j.flags & CAL_RANGE) && j.qMaxRad - j.qMinRad > 4.0f * kRangeMarginRad) {
@@ -302,6 +307,27 @@ bool fullyCalibrated(const PersistentConfig& p)
 {
     for (int i = 0; i < kNumJoints; ++i)
         if (!(p.joint[i].flags & CAL_ZERO)) return false;
+    return true;
+}
+
+Hand configHand(const PersistentConfig& p)
+{
+    return p.hand == (uint8_t)Hand::Left ? Hand::Left : Hand::Right;
+}
+
+bool setConfigHand(PersistentConfig& p, Hand hand)
+{
+    if (configHand(p) == hand) return false;
+    p.hand = (uint8_t)hand;
+    JointCal& trigger = p.joint[kTriggerJoint];
+    trigger.dir = jointDir(kTriggerJoint, hand);
+    trigger.flags = (uint8_t)(trigger.flags & ~(CAL_ZERO | CAL_RANGE));
+    JointCal& j6 = p.joint[5];
+    if (j6.flags & CAL_RANGE) {          // the stop's mirror image
+        const float lo = j6.qMinRad;
+        j6.qMinRad = -j6.qMaxRad;
+        j6.qMaxRad = -lo;
+    }
     return true;
 }
 

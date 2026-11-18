@@ -73,6 +73,29 @@ public:
         }
         mj_setConst(m, d);
     }
+    // The left-hand arm (raft::Hand): the handle and the trigger mirrored across y = 0 of DH frame 6, the arm's own plane.
+    // In the link6 body frame (DH frame 6 turned 180 deg about y) that plane is y = 0 too. The trigger body moves to the
+    // mirrored hinge, whose z axis is turned back (gen_model.py T_6H_LEFT): in its own frame the mirror is z = 0. The
+    // meshes stay as they are: they carry no mass and touch nothing. Calling it again gives the right-hand arm back.
+    void mirrorHandle()
+    {
+        const int trigger = mj_name2id(m, mjOBJ_BODY, "gripper_trigger");
+        // R' = M_row R M_col, each M flipping one axis (or none: -1): flips row ra and column ca
+        const auto flip = [](mjtNum* quat, int ra, int ca) {
+            mjtNum R[9];
+            mju_quat2Mat(R, quat);
+            for (int i = 0; i < 3; ++i)
+                for (int j = 0; j < 3; ++j) if ((i == ra) != (j == ca)) R[3 * i + j] = -R[3 * i + j];
+            mju_mat2Quat(quat, R);
+        };
+        m->body_ipos[3 * link6 + 1] = -m->body_ipos[3 * link6 + 1];      // the handle's inertia, mirrored in y
+        flip(m->body_iquat + 4 * link6, 1, 1);
+        m->body_pos[3 * trigger + 1] = -m->body_pos[3 * trigger + 1];    // the hinge: its place mirrored in link6's y,
+        flip(m->body_quat + 4 * trigger, 1, 2);                           // its axes mirrored with z turned back
+        m->body_ipos[3 * trigger + 2] = -m->body_ipos[3 * trigger + 2];  // the trigger's inertia, mirrored in its z
+        flip(m->body_iquat + 4 * trigger, 2, 2);
+        mj_setConst(m, d);
+    }
     void setSpringK(double kNperM) { if (spring >= 0) m->tendon_stiffness[spring] = kNperM; }
     void setTorqueLimit(double nm) { for (int a = 0; a < m->nu; ++a) { m->actuator_ctrlrange[2 * a] = -nm; m->actuator_ctrlrange[2 * a + 1] = nm; } }
     void setJointRange(int i, double lo, double hi) { m->jnt_range[2 * jnt[i]] = lo; m->jnt_range[2 * jnt[i] + 1] = hi; m->jnt_limited[jnt[i]] = 1; }

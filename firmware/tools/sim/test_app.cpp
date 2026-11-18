@@ -879,10 +879,97 @@ static void testArmName()
     check(std::strstr(rep, "\"host\": \"raft-leader.local\"") && again.config().armName[0] == '\0', "an empty name removes it: raft-leader again");
 }
 
+// The hand the handle is built for: set_hand flips the trigger servo's direction, clears the trigger's zero and range
+// (it has to be caught at its stop again), mirrors a measured J6 range, switches the gravity model, and is stored.
+static void testHand()
+{
+    std::printf("=== Left- or right-hand handle (set_hand) ===\n");
+    RamStorage st; simrcb::NetConfig net; simrcb::FakeRcb rcb(net);
+    {
+        PersistentConfig c; defaultPersistentConfig(c);
+        for (int i = 0; i < 7; ++i) { c.joint[i].zeroTicks = 2048; c.joint[i].flags = CAL_ZERO | CAL_DIR; }
+        c.joint[5].flags |= CAL_RANGE; c.joint[5].qMinRad = (float)rad(-147.5); c.joint[5].qMaxRad = (float)rad(149.37);
+        c.joint[6].flags |= CAL_RANGE; c.joint[6].qMinRad = (float)rad(-39.6); c.joint[6].qMaxRad = 0.0f;
+        st.save(c);
+    }
+    App app(st, rcb);
+    app.begin(0.0, true);
+    char rep[4096];
+    const double kTick = 2.0 * kPiD / 4096.0;
+    const int trueZero = 1155;                   // the trigger servo's reading in the zero pose once it sits in the left handle
+    auto rawAt = [&](int j, double q) { int r = (j == 6 ? trueZero : 2048) + (int)std::lround(jointDir(j, Hand::Left) * q / kTick); r %= 4096; if (r < 0) r += 4096; return (int16_t)r; };
+    RawServoState raw = {};
+    for (int i = 0; i < kNumJoints; ++i) { raw.ok[i] = true; raw.pos[i] = 2048; raw.tempC[i] = 30; }
+    int16_t out[kNumJoints]; bool on, need; double t = 0;
+    auto tick = [&](int n) { for (int k = 0; k < n; ++k) { t += 0.005; app.controlTick(raw, t, out, on, need); } };
+    tick(2);
+    app.handleCommand("{\"cmd\": \"status\"}", rep, sizeof(rep), t, nullptr);
+    check(std::strstr(rep, "\"hand\": \"right\"") && app.config().joint[6].dir == kJointDir[6] && app.controlConfig().hand == Hand::Right,
+          "an arm saved before the setting is right-handed (the byte was reserved and 0)");
+
+    app.handleCommand("{\"cmd\": \"mode\", \"mode\": \"gravity\"}", rep, sizeof(rep), t, nullptr);
+    const bool gravityOn = app.mode() == Mode::Gravity;
+    app.handleCommand("{\"cmd\": \"set_hand\", \"hand\": \"left\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(gravityOn && std::strstr(rep, "\"ok\": false") && configHand(app.config()) == Hand::Right, "refused while torque is on");
+    app.handleCommand("{\"cmd\": \"mode\", \"mode\": \"limp\"}", rep, sizeof(rep), 0.0, nullptr);
+    app.handleCommand("{\"cmd\": \"set_hand\", \"hand\": \"middle\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(std::strstr(rep, "\"ok\": false") && configHand(app.config()) == Hand::Right, "a hand other than right or left is refused");
+
+    app.handleCommand("{\"cmd\": \"set_hand\", \"hand\": \"left\"}", rep, sizeof(rep), 0.0, nullptr);
+    const PersistentConfig& c = app.config();
+    check(std::strstr(rep, "\"ok\": true") && configHand(c) == Hand::Left && c.joint[6].dir == -kJointDir[6] && app.controlConfig().joint[6].dir == -kJointDir[6]
+          && app.controlConfig().hand == Hand::Left, "left: the trigger servo turns the other way, the gravity model is the left-hand one");
+    check(!(c.joint[6].flags & (CAL_ZERO | CAL_RANGE)) && (c.joint[6].flags & CAL_DIR) && !fullyCalibrated(c),
+          "the trigger's zero and range are cleared: it has to be caught at its stop again");
+    check((c.joint[5].flags & CAL_ZERO) && std::fabs(deg(c.joint[5].qMinRad) + 149.37) < 1e-3 && std::fabs(deg(c.joint[5].qMaxRad) - 147.5) < 1e-3,
+          "J6 keeps its zero and its measured range is mirrored ([-147.5, 149.37] -> [-149.37, 147.5])");
+    bool othersSame = true;
+    for (int i = 0; i < 6; ++i) if (c.joint[i].dir != kJointDir[i]) othersSame = false;
+    check(othersSame, "every other joint keeps its direction");
+    app.handleCommand("{\"cmd\": \"status\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(std::strstr(rep, "\"hand\": \"left\"") && std::strstr(rep, "\"unsaved\": true"), "the status carries the hand and shows it unsaved");
+    app.handleCommand("{\"cmd\": \"mode\", \"mode\": \"gravity\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(app.mode() == Mode::Limp, "torque stays off until the trigger is caught at its stop");
+    app.handleCommand("{\"cmd\": \"set_hand\", \"hand\": \"left\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(std::strstr(rep, "\"ok\": true") && !std::strstr(rep, "note"), "setting the hand it already has changes nothing");
+
+    // catch the trigger at its stop with the left-hand direction: its servo now reads the other way round
+    for (int i = 0; i < kNumJoints; ++i) raw.pos[i] = rawAt(i, 0.0);
+    tick(2);
+    raw.pos[6] = rawAt(6, rad(kStopDeg[6]));
+    app.handleCommand("{\"cmd\": \"calib_stop\", \"joint\": 7}", rep, sizeof(rep), t, nullptr);
+    tick(70);
+    raw.pos[6] = rawAt(6, rad(-20.0));
+    tick(4);
+    int dz = std::abs(app.config().joint[6].zeroTicks - trueZero); if (dz > 2048) dz = 4096 - dz;
+    app.handleCommand("{\"cmd\": \"status\"}", rep, sizeof(rep), t, nullptr);
+    double q[kNumJoints] = {};
+    json::getNumberArray(rep, "q_deg", q, kNumJoints);
+    check(dz <= 1 && fullyCalibrated(app.config()) && std::fabs(q[6] + 20.0) < 0.2,
+          "calib_stop on the trigger uses the left-hand direction: the zero is found and the trigger reads -20 deg at -20 deg");
+
+    app.handleCommand("{\"cmd\": \"save\"}", rep, sizeof(rep), t, nullptr);
+    App again(st, rcb);
+    again.begin(0.0, true);
+    check(configHand(again.config()) == Hand::Left && again.config().joint[6].dir == -kJointDir[6] && again.controlConfig().hand == Hand::Left
+          && fullyCalibrated(again.config()), "saved and loaded again after a restart, still left-handed and calibrated");
+    again.handleCommand("{\"cmd\": \"defaults\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(configHand(again.config()) == Hand::Left && again.config().joint[6].dir == -kJointDir[6], "factory defaults keep the hand");
+    again.handleCommand("{\"cmd\": \"set_hand\", \"hand\": \"right\"}", rep, sizeof(rep), 0.0, nullptr);
+    check(configHand(again.config()) == Hand::Right && again.config().joint[6].dir == kJointDir[6], "and back to the right hand");
+
+    PersistentConfig b; defaultPersistentConfig(b);
+    b.hand = 7;
+    uint8_t buf[512]; const size_t n = serializeConfig(b, buf, sizeof(buf));
+    PersistentConfig r2; defaultPersistentConfig(r2);
+    check(deserializeConfig(buf, n, r2) && configHand(r2) == Hand::Right && r2.hand == 0 && r2.joint[6].dir == kJointDir[6], "an unknown hand byte loads as the right hand");
+}
+
 int main()
 {
     testBlobAndParsers();
     testArmName();
+    testHand();
     testStatusKey();
     testCommandFlow();
     testStopCalibration();

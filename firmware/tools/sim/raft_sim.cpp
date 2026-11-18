@@ -3,7 +3,8 @@
 // Dev tool: nothing here runs on the arm. Build: tools\sim\build.cmd   Run: tools\sim\out\raft_sim.exe
 //
 // Groups: gravity (hold, calibration errors, guiding, enabling), spring (J2 counterbalance),
-// thermal (15-minute sessions), move (self-driven moves, grabbing, automatic rest), friction (compensation).
+// thermal (15-minute sessions), move (self-driven moves, grabbing, automatic rest), friction (compensation),
+// left (the left-hand arm: mirrored handle and trigger).
 // Run one group with e.g. "raft_sim.exe thermal".
 #include <cmath>
 #include <cstdio>
@@ -11,6 +12,7 @@
 #include <string>
 
 #include "control.h"
+#include "dynamics.h"
 #include "model_selftest.h"
 #include "sim_core.h"
 
@@ -348,6 +350,43 @@ void groupFriction(Leader& L)
     std::printf("  (scale 1 assumes the measured friction is exact; a real joint's friction varies, so start at 0.5)\n");
 }
 
+// The left-hand arm: the handle and the trigger mirrored across y = 0 of DH frame 6, the arm's own plane (raft::Hand).
+// The MuJoCo arm is mirrored in its body frames (Arm::mirrorHandle), the firmware uses the generator's LINKS_LEFT and
+// GRIP_*_LEFT: they must agree.
+void groupLeft(Leader& L)
+{
+    std::printf("\n=== Left-hand arm (handle and trigger mirrored) ===\n");
+    L.arm.mirrorHandle();
+    uint32_t seed = 2026u;
+    const auto uni = [&seed](double lo, double hi) { seed = seed * 1664525u + 1013904223u; return lo + (hi - lo) * (seed >> 8) / 16777216.0; };
+    double eLeft = 0, eRight = 0, diff = 0;
+    for (int k = 0; k < 200; ++k) {
+        double q[7];
+        float qf[7], tl[7], tr[7];
+        for (int i = 0; i < 7; ++i) { q[i] = i == 6 ? uni(-kPi / 2, kPi / 2) : uni(-kPi, kPi); qf[i] = (float)q[i]; }
+        L.arm.reset(q);
+        raft::gravityTorque(qf, tl, raft::Hand::Left);
+        raft::gravityTorque(qf, tr, raft::Hand::Right);
+        for (int i = 0; i < 7; ++i) {
+            eLeft = std::fmax(eLeft, std::fabs(L.arm.bias(i) - tl[i]));
+            eRight = std::fmax(eRight, std::fabs(L.arm.bias(i) - tr[i]));
+            diff = std::fmax(diff, std::fabs(tl[i] - tr[i]));
+        }
+    }
+    std::printf("  MuJoCo gravity on the mirrored arm vs the firmware, 200 random poses: left-hand model %.1e Nm, right-hand model %.1e Nm\n",
+                eLeft, eRight);
+    std::printf("  (the two models differ by up to %.4f Nm on one joint)\n", diff);
+    const Truth exact;
+    raft::ControlConfig left = openClamps();
+    left.hand = raft::Hand::Left;
+    holdTable(L, left, 0.0, 1.0, exact, 0.0, "L1. Left-hand arm, left-hand model: hold 5 s after letting go, NO friction");
+    holdTable(L, openClamps(), 0.0, 1.0, exact, 0.0, "L2. Left-hand arm with the right-hand model (the hand not set), NO friction");
+    raft::ControlConfig leftDefault = raft::defaultControlConfig();
+    leftDefault.hand = raft::Hand::Left;
+    holdTable(L, leftDefault, -1, 1.0, exact, 0.0, "L3. Left-hand arm, left-hand model, the MJCF friction estimate, default config (as G2)");
+    L.arm.mirrorHandle();        // the mirror is its own inverse: the right-hand arm again
+}
+
 }  // namespace
 
 int main(int argc, char** argv)
@@ -369,5 +408,6 @@ int main(int argc, char** argv)
     if (group == "all" || group == "thermal") groupThermal(L);
     if (group == "all" || group == "move") groupMove(L);
     if (group == "all" || group == "friction") groupFriction(L);
+    if (group == "all" || group == "left") groupLeft(L);
     return 0;
 }

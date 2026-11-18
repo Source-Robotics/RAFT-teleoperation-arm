@@ -99,6 +99,29 @@ const nm = JSON.parse(named), bd = JSON.parse(bad);
 check(nm.r.ok && nm.r.name === 'bench-a' && nm.r.host === 'raft-bench-a.local' && nm.sub === 'bench-a' && nm.title === 'RAFT bench-a' && nm.field === 'bench-a'
       && /raft-bench-a\.local/.test(nm.host) && !bd.ok && unnamed.sub === 'leader arm' && unnamed.title === 'RAFT leader',
       'arm name: header, tab title and the This arm card follow set_name; a space is refused; empty removes it (' + JSON.stringify({ sub: nm.sub, title: nm.title, host: nm.host }) + ')');
+// the hand the handle is built for: Settings > This arm, the 3D view mirrors the handle; afterwards the saved settings return
+await evaluate(`__raft.send({cmd: 'mode', mode: 'limp'})`);
+await sleep(500);
+const handR = await json(`{ hand: __raft.S.hand, st: __raft.S.st.hand, on: document.querySelector('#hand .on') && document.querySelector('#hand .on').dataset.h }`);
+await shot('hand-right');
+const toLeft = await evaluate(`__raft.send({cmd: 'set_hand', hand: 'left'}).then((r) => new Promise((res) => setTimeout(() => res(JSON.stringify({ r, hand: __raft.S.hand,
+  st: __raft.S.st.hand, cal: __raft.S.st.calibrated, dir: __raft.S.st.dir[6], on: document.querySelector('#hand .on') && document.querySelector('#hand .on').dataset.h })), 500)))`);
+await shot('hand-left');
+await nav('set');
+await sleep(300);
+await evaluate(`document.querySelector('#hand').scrollIntoView({ block: 'center' })`);
+await sleep(200);
+await shot('hand-left-settings');
+await nav('drive');
+const reload = await evaluate(`__raft.send({cmd: 'load'}).then((r) => JSON.stringify(r))`);
+if (!JSON.parse(reload).ok) await evaluate(`__raft.send({cmd: 'set_hand', hand: 'right'})`);   // nothing stored: back by hand
+await sleep(500);
+const handBack = await json(`{ hand: __raft.S.hand, st: __raft.S.st.hand }`);
+const tl0 = JSON.parse(toLeft);
+check(handR.hand === 'right' && handR.st === 'right' && handR.on === 'right' && tl0.r.ok && tl0.hand === 'left' && tl0.st === 'left' && tl0.on === 'left'
+      && tl0.cal === false && tl0.dir === 1 && handBack.hand === 'right' && handBack.st === 'right',
+      'hand: the This arm card follows set_hand, left flips the trigger servo (dir +1) and asks for the trigger stop again; reload restores right ('
+      + JSON.stringify({ right: handR, left: { hand: tl0.hand, cal: tl0.cal, dir: tl0.dir, on: tl0.on }, back: handBack }) + ')');
 const layout = await json(`(() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
   const navB = [...document.querySelectorAll('#nav [data-p]')], nr = document.querySelector('#nav').getBoundingClientRect();
   return { nav: r('#nav'), view: r('#cv'), dock: r('#dock'), insp: r('#insp'), sbar: r('#sbar'), header: r('header.top'), navN: navB.length,

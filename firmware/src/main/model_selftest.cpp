@@ -15,8 +15,11 @@ ModelSelfTestResult runModelSelfTest()
         const raft_model::GoldenCase& g = raft_model::GOLDEN[c];
         Frame T[kNumFrames];
         forwardKinematics(g.q, T);
-        float tau[kNumJoints];
+        Frame TL[kNumFrames];                            // the left-hand arm: its own trigger hinge
+        forwardKinematics(g.q, TL, Hand::Left);
+        float tau[kNumJoints], tauLeft[kNumJoints];
         gravityTorque(T, tau);
+        gravityTorque(TL, tauLeft, Hand::Left);
 
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 3; ++j) {
@@ -27,7 +30,7 @@ ModelSelfTestResult runModelSelfTest()
             if (e > r.maxPosErr) r.maxPosErr = e;
         }
         for (int i = 0; i < kNumJoints; ++i) {
-            const float e = fabsf(tau[i] - g.tau_g[i]);
+            const float e = fmaxf(fabsf(tau[i] - g.tau_g[i]), fabsf(tauLeft[i] - g.tau_g_left[i]));   // both handles
             if (e > r.maxTauErr) r.maxTauErr = e;
         }
         if (fabsf(g.T06[2]) < 0.999f) {                // roll and yaw are ill-defined near pitch = +-90 deg

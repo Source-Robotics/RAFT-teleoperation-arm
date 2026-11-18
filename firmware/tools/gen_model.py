@@ -57,13 +57,14 @@ def dh_A(theta, d, a, alpha):
 T_6H = T_of(rpy_to_R(*GRIP_RPY), GRIP_XYZ)
 
 
-def frames(q_cad):
-    """Zero-based list: T[0]=base, T[1..6]=DH frames 1..6, T[7]=gripper hinge frame (rotated by q7)."""
+def frames(q_cad, hand="right"):
+    """Zero-based list: T[0]=base, T[1..6]=DH frames 1..6, T[7]=gripper hinge frame (rotated by q7); the left-hand
+    arm's hinge is T_6H_LEFT (section 4b)."""
     T = [np.eye(4)]
     for i in range(6):
         d, a, al, off = DH[i]
         T.append(T[-1] @ dh_A(q_cad[i] + off, d, a, al))
-    T.append(T[6] @ T_6H @ T_of(rotz(q_cad[6]), [0, 0, 0]))
+    T.append(T[6] @ (T_6H_LEFT if hand == "left" else T_6H) @ T_of(rotz(q_cad[6]), [0, 0, 0]))
     return T
 
 
@@ -174,20 +175,41 @@ print("\n=== Link inertials in DH link frames ===")
 for lk in links:
     print(f"  {lk['name']:16s} m={lk['m']*1e3:6.2f} g  r={lk['r']*1e3} mm  I diag={np.diag(lk['I'])*1e6} g m^2... (kg m^2 *1e6)")
 
+# 4b. The left-hand arm, the right one's mirror image: the Gripper handle and the Gripper trigger printed mirrored
+#     across the arm's own plane, y = 0 of DH frame 6 (it holds the J6 axis; at standby it is the vertical plane the
+#     arm stands in), so the grip points out to the arm's left (world +y at standby) instead of its right. That plane
+#     also holds the J6 stop screw and the handle's tab against it, so J6 keeps its stops: a CAD sweep of the mirrored
+#     handle and trigger against the wrist as built gives +-147.25 deg (the right handle +-147.5). The trigger's hinge
+#     moves to its mirror image across the J6 axis; its axis lies in the plane, so the mirrored trigger turns the other
+#     way round about it: the left hinge frame is the mirrored one with its z axis turned back, and the trigger angle
+#     keeps its meaning (0 parallel to the handle's face, + into the grip). The two links' mass properties are mirrored,
+#     and the trigger servo, seated in the mirrored pocket, turns the other way round (firmware: jointDir, arm_design.h).
+M6_LEFT = np.diag([1.0, -1.0, 1.0])                      # the mirror in DH frame 6
+M_HINGE_LEFT = np.diag([1.0, 1.0, -1.0])                 # the same mirror in the left hinge frame's own axes
+T_6H_LEFT = T_of(M6_LEFT @ T_6H[:3, :3] @ M_HINGE_LEFT, M6_LEFT @ T_6H[:3, 3])
+assert np.isclose(np.linalg.det(T_6H_LEFT[:3, :3]), 1.0), "the left hinge frame must be a rotation"
+def mirrored(lk, M):
+    return dict(name=lk["name"], m=lk["m"], r=M @ lk["r"], I=M @ lk["I"] @ M)
+links_left = links[:5] + [mirrored(links[5], M6_LEFT), mirrored(links[6], M_HINGE_LEFT)]
+print("  left-hand arm: link6 r =", links_left[5]["r"] * 1e3, "mm (DH frame 6), gripper_trigger r =",
+      links_left[6]["r"] * 1e3, "mm (its hinge frame), hinge at", T_6H_LEFT[:3, 3] * 1e3, "mm")
+
 # --------------------------------------------------------------------------------------
 # 5. Reference gravity torque: potential energy gradient on the 7-link chain (exact, independent
-#    of any RNE); frames() is the only geometry it uses.
+#    of any RNE); frames() is the only geometry it uses. hand: "right" (links, T_6H) or "left" (links_left, T_6H_LEFT).
 # --------------------------------------------------------------------------------------
-def com_world(q):
-    T = frames(q)
-    return [T[i + 1][:3, :3] @ links[i]["r"] + T[i + 1][:3, 3] for i in range(7)]
-def U(q):
-    return sum(links[i]["m"] * G * c[2] for i, c in enumerate(com_world(q)))
-def tau_g(q, h=1e-6):
+def com_world(q, hand="right"):
+    L = links_left if hand == "left" else links
+    T = frames(q, hand)
+    return [T[i + 1][:3, :3] @ L[i]["r"] + T[i + 1][:3, 3] for i in range(7)]
+def U(q, hand="right"):
+    L = links_left if hand == "left" else links
+    return sum(L[i]["m"] * G * c[2] for i, c in enumerate(com_world(q, hand)))
+def tau_g(q, h=1e-6, hand="right"):
     t = np.zeros(7)
     for i in range(7):
         qp, qm = q.copy(), q.copy(); qp[i] += h; qm[i] -= h
-        t[i] = (U(qp) - U(qm)) / (2 * h)
+        t[i] = (U(qp, hand) - U(qm, hand)) / (2 * h)
     return t
 
 
@@ -584,6 +606,30 @@ def check_mjcf(scene_path):
     moving = sum(m.body_mass[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n)] for n in NAMES)
     print(f"  MJCF in MuJoCo {mujoco.__version__}: nq={m.nq}, nu={m.nu}, moving mass {moving*1e3:.2f} g, total {m.body_mass.sum()*1e3:.2f} g")
     print(f"  MJCF vs DH model, 200 random poses: max gravity torque diff {wt:.2e} Nm, max TCP/trigger frame diff {wf:.2e}")
+    # the left-hand arm (section 4b): the same MJCF with the trigger body on its mirrored hinge and the two mirrored
+    # inertials, placed as write_mjcf places them
+    spec = mujoco.MjSpec.from_file(scene_path)
+    A6 = dh_A(DH[5][3], DH[5][0], DH[5][1], DH[5][2])        # DH frame 6 in the link6 body frame
+    th = spec.body("gripper_trigger")
+    Th = A6 @ T_6H_LEFT
+    th.pos = Th[:3, 3]; th.quat = R_to_quat(Th[:3, :3])
+    for name, lk, A in (("link6", links_left[5], A6), ("gripper_trigger", links_left[6], np.eye(4))):
+        b = spec.body(name)
+        I = A[:3, :3] @ lk["I"] @ A[:3, :3].T
+        b.ipos = A[:3, :3] @ lk["r"] + A[:3, 3]
+        b.fullinertia = [I[0, 0], I[1, 1], I[2, 2], I[0, 1], I[0, 2], I[1, 2]]
+    ml = spec.compile(); dl = mujoco.MjData(ml); wl = fl = 0.0; lrng = np.random.default_rng(5)
+    bl = mujoco.mj_name2id(ml, mujoco.mjtObj.mjOBJ_BODY, "gripper_trigger")
+    for _ in range(200):
+        q = lrng.uniform(-pi, pi, 7); q[6] = lrng.uniform(-pi / 2, pi / 2)
+        dl.qpos[:] = 0; dl.qvel[:] = 0
+        for k in range(7): dl.qpos[adr[k]] = q[k]
+        mujoco.mj_forward(ml, dl)
+        wl = max(wl, np.abs(np.array([dl.qfrc_bias[dof[k]] for k in range(7)]) - tau_g(q, hand="left")).max())
+        T = frames(q, "left")
+        fl = max(fl, np.abs(dl.xpos[bl] - T[7][:3, 3]).max(), np.abs(dl.xmat[bl].reshape(3, 3) - T[7][:3, :3]).max())
+    print(f"  left-hand arm (mirrored handle and trigger) in MuJoCo vs DH model, 200 random poses: max gravity torque diff {wl:.2e} Nm, "
+          f"max trigger frame diff {fl:.2e}")
     # counterbalance tendon: with stiffness k it must give tau_J2 = -k a b sin(q2) and nothing on the other joints
     tid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_TENDON, "j2_spring")
     k = 300.0; m.tendon_stiffness[tid] = k; ws = 0.0; wo = 0.0
@@ -625,23 +671,34 @@ def write_headers(model_h, golden_h, n_vec=40):
           "constexpr LinkInertial LINKS[NUM_LINKS] = {"]
     for lk in links:
         H.append(f"    {{{f(lk['m'])}, {{{', '.join(f(x) for x in lk['r'])}}}, {{{', '.join(f(x) for x in six(lk['I']))}}}}},  // {lk['name']}")
+    H += ["};", "",
+          "// The left-hand arm: the handle (link6) and the trigger printed mirrored across y = 0 of DH frame 6 (the arm's own",
+          "// plane), so the grip points out to the other side. The trigger's hinge is the mirrored one, its z axis turned",
+          "// back so the trigger angle keeps its meaning; the two links' mass properties are mirrored.",
+          "constexpr float GRIP_R_LEFT[9] = {" + ", ".join(f(x) for x in T_6H_LEFT[:3, :3].reshape(-1)) + "};",
+          "constexpr float GRIP_P_LEFT[3] = {" + ", ".join(f(x) for x in T_6H_LEFT[:3, 3]) + "};",
+          "constexpr LinkInertial LINKS_LEFT[NUM_LINKS] = {"]
+    for lk in links_left:
+        H.append(f"    {{{f(lk['m'])}, {{{', '.join(f(x) for x in lk['r'])}}}, {{{', '.join(f(x) for x in six(lk['I']))}}}}},  // {lk['name']}")
     H += ["};", "", "}  // namespace raft_model", ""]
     open(model_h, "w", encoding="utf-8").write("\n".join(H))
 
     rng2 = np.random.default_rng(2026)
     Gh = ["// GENERATED by tools/gen_model.py - do not edit. Boot self-test vectors for kinematics/dynamics.",
-          "// For each case: q_CAD[7] (rad), T06 (row-major 3x4: R | p) in metres, tau_g[7] (Nm, static gravity torque).",
+          "// For each case: q_CAD[7] (rad), T06 (row-major 3x4: R | p) in metres, tau_g[7] (Nm, static gravity torque),",
+          "// tau_g_left[7] (the same for the left-hand arm, raft_model::LINKS_LEFT).",
           "#pragma once", "", "namespace raft_model {", "",
           f"constexpr int NUM_GOLDEN = {n_vec + 2};",
           "// rpy: TCP roll/pitch/yaw (rad), SpatialMath tr2rpy(order='xyz') = RCB write_rpy_xyz; compare only when |R02| < 0.999",
-          "struct GoldenCase { float q[7]; float T06[12]; float tau_g[7]; float rpy[3]; };", "",
+          "struct GoldenCase { float q[7]; float T06[12]; float tau_g[7]; float rpy[3]; float tau_g_left[7]; };", "",
           "constexpr GoldenCase GOLDEN[NUM_GOLDEN] = {"]
     # case 0: zero pose; case 1: arm fully stretched forward, horizontal (q2 = q3 = +90 deg); then random
     cases = [np.zeros(7), np.array([0, pi/2, pi/2, 0, 0, 0, 0.0])] + [rng2.uniform(-pi, pi, 7) for _ in range(n_vec)]
     for q in cases:
-        T = frames(q)[6]; t = tau_g(q); rpy = tr2rpy(T[:3, :3], order="xyz")
+        T = frames(q)[6]; t = tau_g(q); rpy = tr2rpy(T[:3, :3], order="xyz"); tl = tau_g(q, hand="left")
         Gh.append("    {{" + ", ".join(f(x) for x in q) + "}, {" + ", ".join(f(x) for x in T[:3, :4].reshape(-1)) + "}, {"
-                  + ", ".join(f(x) for x in t) + "}, {" + ", ".join(f(x) for x in rpy) + "}},")
+                  + ", ".join(f(x) for x in t) + "}, {" + ", ".join(f(x) for x in rpy) + "}, {"
+                  + ", ".join(f(x) for x in tl) + "}},")
     Gh += ["};", "", "}  // namespace raft_model", ""]
     open(golden_h, "w", encoding="utf-8").write("\n".join(Gh))
 

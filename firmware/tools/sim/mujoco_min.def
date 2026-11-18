@@ -14,3 +14,5 @@ EXPORTS
     mj_name2id
     mj_applyFT
     mj_versionString
+    mju_quat2Mat
+    mju_mat2Quat

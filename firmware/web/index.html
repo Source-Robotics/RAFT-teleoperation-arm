@@ -538,6 +538,8 @@ header.top{position:sticky;top:0;z-index:7}
         <div class="row"><span class="lk">Name</span><input type="text" id="armName" maxlength="20" placeholder="e.g. left" class="grow" autocomplete="off" spellcheck="false"><button class="btn sm" id="nameSet">Set</button></div>
         <dl class="kv"><dt>Network name</dt><dd id="armHost" class="num">-</dd></dl>
         <p class="help">To tell several arms on one network apart. The name shows in the header and the browser tab at once; the arm answers at raft-<i>name</i>.local after Save and a restart. Up to 20 letters, digits and '-'; empty is raft-leader. Factory defaults keep the name.</p>
+        <div class="row"><span class="lk">Handle</span><div class="seg grow" id="hand"><button data-h="right">Right hand</button><button data-h="left">Left hand</button></div></div>
+        <p class="help">The hand the handle is built for. A left-hand arm is the right one's mirror image: the Gripper handle and the Gripper trigger printed mirrored, so the grip points out to the arm's other side. The 3D view and the gravity model follow at once. Only while limp: the trigger servo then turns the other way round, so catch the trigger at its stop again (Calibrate), then Save. Factory defaults keep the hand.</p>
       </div>
       <div class="card"><h3><span>Teleoperation and haptics</span></h3>
         <div class="row"><label class="small"><input type="checkbox" id="hsRe"> After a lost link, reclaim by itself (else wait for Resume)</label></div>
@@ -622,6 +624,7 @@ const DEFAULT_HELLO = {
   fw: 'demo (no arm connected)', sim: false, demo: true,
   dh: [[0.05122, 0.013, -PI / 2, 0], [0, 0.1, PI, -PI / 2], [0, -0.02416, PI / 2, PI], [-0.09792, 0, -PI / 2, 0], [0, 0, PI / 2, 0], [-0.078277, 0, PI, PI]],
   grip_r: [0, 0, -1, -1, 0, 0, 0, 1, 0], grip_p: [0, -0.01129, -0.042567],
+  grip_r_left: [0, 0, 1, 1, 0, 0, 0, 1, 0], grip_p_left: [0, 0.01129, -0.042567],
   lim_deg: [[-136, 136], [-105, 130], [-75, 150], [-158, 158], [-120, 120], [-149, 149], [0, 40]],
   rest_deg: [0, -82, -80, 0, 0, 0, 0],
   springs: [{ name: 'Z-075NI', shop: 'federnshop', k: 565, a_mm: 13, b_mm: 20 }, { name: 'Z-078AI', shop: 'federnshop', k: 718, a_mm: 13, b_mm: 20 },
@@ -660,7 +663,9 @@ function fk(q) {
   const T = [{ R: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0] }];
   for (let i = 0; i < 6; i++) { const L = H.dh[i]; T.push(mul(T[i], dhA((q[i] || 0) + L[3], L[0], L[1], L[2]))); }
   const c = Math.cos(q[6] || 0), s = Math.sin(q[6] || 0);
-  T.push(mul(T[6], mul({ R: H.grip_r, p: H.grip_p }, { R: [c, -s, 0, s, c, 0, 0, 0, 1], p: [0, 0, 0] })));
+  const left = S.hand === 'left' && H.grip_r_left;     // a left-hand arm's trigger turns on the mirrored hinge
+  const hinge = left ? { R: H.grip_r_left, p: H.grip_p_left } : { R: H.grip_r, p: H.grip_p };
+  T.push(mul(T[6], mul(hinge, { R: [c, -s, 0, s, c, 0, 0, 0, 1], p: [0, 0, 0] })));
   return T;
 }
 const LINK_R = [0.021, 0.0125, 0.0115, 0.0105, 0.0095, 0.0085];
@@ -924,6 +929,14 @@ function loadMeshes() {
 glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G.ready = false; dirty = true; });
 glc.addEventListener('webglcontextrestored', () => { if (glInit()) loadMeshes(); });
 const mat4 = (T) => new Float32Array([T.R[0], T.R[3], T.R[6], 0, T.R[1], T.R[4], T.R[7], 0, T.R[2], T.R[5], T.R[8], 0, T.p[0], T.p[1], T.p[2], 1]);
+// A piece's model matrix. A left-hand arm's handle (frame 6) and trigger (frame 7) are the right ones mirrored across
+// y = 0 of DH frame 6, the arm's own plane, which is z = 0 of the left trigger's hinge frame (kinematics.h, fk() above):
+// one axis of the piece flips. Culling stays off and the shader lights both sides, so the flipped winding needs nothing else.
+function partM(T, p) {
+  const m = mat4(T[p.frame]);
+  if (S.hand === 'left' && (p.frame === 6 || p.frame === 7)) { const c = p.frame === 6 ? 4 : 8; m[c] = -m[c]; m[c + 1] = -m[c + 1]; m[c + 2] = -m[c + 2]; }
+  return m;
+}
 function mulM(a, b) {                       // column-major 4x4: a * b
   const r = new Float32Array(16);
   for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++)
@@ -983,13 +996,13 @@ function glRender(q, ghosts) {
   // planar shadow, each pixel darkened once (stencil)
   gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
   gl.uniform4fv(G.u.uColor, C4.shadow);
-  for (const p of G.parts) { gl.uniformMatrix4fv(G.u.uM, false, mulM(SHADOW, mat4(T[p.frame]))); glDrawPart(p); }
+  for (const p of G.parts) { gl.uniformMatrix4fv(G.u.uM, false, mulM(SHADOW, partM(T, p))); glDrawPart(p); }
   gl.disable(gl.STENCIL_TEST);
   // the arm
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
   gl.uniform1i(G.u.uLit, 1);
   for (const p of G.parts) {
-    gl.uniformMatrix4fv(G.u.uM, false, mat4(T[p.frame]));
+    gl.uniformMatrix4fv(G.u.uM, false, partM(T, p));
     const mt = G.mats[p.mat];                 // the model's palette: printed parts, servos, horns, screws
     gl.uniform4fv(G.u.uColor, mt.c); gl.uniform1f(G.u.uSpec, mt.s);
     glDrawPart(p);
@@ -1000,10 +1013,10 @@ function glRender(q, ghosts) {
     const Tg = fk(gh.q);
     const moving = G.parts.filter((p) => p.frame > 0);
     gl.disable(gl.BLEND); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.depthFunc(gl.LESS);
-    for (const p of moving) { gl.uniformMatrix4fv(G.u.uM, false, mat4(Tg[p.frame])); glDrawPart(p); }
+    for (const p of moving) { gl.uniformMatrix4fv(G.u.uM, false, partM(Tg, p)); glDrawPart(p); }
     gl.enable(gl.BLEND); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.EQUAL);
     gl.uniform4fv(G.u.uColor, gh.color); gl.uniform1f(G.u.uSpec, 0.3);
-    for (const p of moving) { gl.uniformMatrix4fv(G.u.uM, false, mat4(Tg[p.frame])); glDrawPart(p); }
+    for (const p of moving) { gl.uniformMatrix4fv(G.u.uM, false, partM(Tg, p)); glDrawPart(p); }
     gl.depthFunc(gl.LEQUAL);
   }
   gl.depthMask(true); gl.disable(gl.BLEND);
@@ -1279,6 +1292,7 @@ function onStatus(st) {
   renderTele(st);
   renderSettings(st);
   renderName(st);
+  renderHand(st);
   renderDrive(st);
   renderServoTest(st, S.f);
   dirty = true;
@@ -1876,6 +1890,24 @@ $('#nameSet').onclick = async () => {
   if (r && r.ok) toast((r.name ? 'Named ' + r.name : 'Name removed') + '. Save, then restart for ' + r.host, 'ok');
 };
 $('#armName').onkeydown = (e) => { if (e.key === 'Enter') $('#nameSet').click(); };
+// the hand the handle is built for: the This arm card, the mirrored handle in the 3D view, the move sliders' ranges
+function renderHand(st) {
+  const hand = st.hand === 'left' ? 'left' : 'right';
+  for (const b of $$('#hand button')) b.classList.toggle('on', b.dataset.h === hand);
+  if (hand === S.hand) return;
+  const changed = S.hand != null;
+  S.hand = hand;
+  dirty = true;
+  // a measured J6 range is mirrored with the handle: the sliders take the arm's new ranges
+  if (changed && S.hello && Array.isArray(st.range_deg) && st.range_deg.length === 7) { S.hello.lim_deg = st.range_deg; buildMove(); }
+}
+for (const b of $$('#hand button')) b.onclick = async () => {
+  const want = b.dataset.h;
+  if (want === S.hand) return;
+  if (!await ask('Switch to the ' + want + '-hand handle? The trigger servo then turns the other way round, so the trigger has to be caught at its stop again (Calibrate) before torque can go on.', 'Switch to ' + want + ' hand')) return;
+  const r = await cmd({ cmd: 'set_hand', hand: want });
+  if (r && r.ok) toast((want === 'left' ? 'Left' : 'Right') + '-hand handle. Catch the trigger at its stop again (Calibrate), then Save', 'ok');
+};
 $('#arSet').onclick = () => cmd({ cmd: 'auto_rest', on: $('#arOn').checked, idle_s: +$('#arIdle').value });
 $('#arOn').onchange = () => cmd({ cmd: 'auto_rest', on: $('#arOn').checked });
 $('#maSet').onclick = () => cmd({ cmd: 'set_ma_per_unit', value: +$('#maUnit').value });
@@ -2331,6 +2363,7 @@ function actions() {
     { t: 'Read the servo settings', sub: 'Servos', run: () => { showPage('servos'); $('#svRead').click(); } },
     { t: 'Clear the fault', sub: 'command', run: click('#faultClear') },
     { t: 'Name this arm', sub: 'Settings', run: () => { showPage('set'); $('#armName').focus(); } },
+    { t: 'Left- or right-hand handle', sub: 'Settings', run: () => { showPage('set'); $('#hand').scrollIntoView({ block: 'center' }); } },
     { t: 'Theme: light', sub: 'display', run: () => applyTheme('light') }, { t: 'Theme: dark', sub: 'display', run: () => applyTheme('dark') },
     { t: 'Theme: follow the system', sub: 'display', run: () => applyTheme('auto') },
     { t: 'Show or hide the bottom panel', sub: 'panel', run: () => showDock(null, !dockOpen) });
@@ -2442,7 +2475,7 @@ function uiTick() {
 
 // ---------------------------------------------------------------- demo mode: a page opened from disk animates a fake arm
 const demo = {
-  mode: 0, t0: performance.now(), q: [0, 0, 0, 0, 0, 0, 0], goal: null, seq: 0, ev: 0, hseq: 0,
+  mode: 0, t0: performance.now(), q: [0, 0, 0, 0, 0, 0, 0], goal: null, seq: 0, ev: 0, hseq: 0, hand: 'right',
   start() {
     onHello(DEFAULT_HELLO); setConn('demo');
     setInterval(() => this.tick(), 50);
@@ -2482,7 +2515,7 @@ const demo = {
                net: { up: true, full_duplex: true, link_mbps: 100, web_clients: 1, tcp_clients: 0, web_frames: this.seq, udp_frames: 0 }, missed: this.missed, stale: [0, 0] });
   },
   status() {
-    return { ok: true, name: '', mode: MODES[this.mode], fault: '', model_ok: true, calibrated: true, cal_flags: [3, 7, 7, 3, 3, 3, 3],
+    return { ok: true, name: '', hand: this.hand, mode: MODES[this.mode], fault: '', model_ok: true, calibrated: true, cal_flags: [3, 7, 7, 3, 3, 3, 3],
              spring: { type: 1, k: 824, a_mm: 13, b_mm: 20, scale: 1.098 }, kt: [0.441, 0.397, 0.486, 0.441, 0.441, 0.441, 0.441],
              gravity_scale: 1, hold_friction: 0.3, hold_stiffness: 1, hold_position: true, pos_mask: 0, joint_gravity: [1, 1, 1, 1, 1, 1, 1],
              joint_damping: [0, 0, 0, 0, 0.03, 0.02, 0.035], auto_rest: false, idle_s: 10, ma_per_unit: 3.25, pi_host: '', stream: ':5005', unsaved: false,
@@ -2498,6 +2531,7 @@ const demo = {
     if (o.cmd === 'move') { this.mode = 2; this.goal = o.q_deg.concat([0]).slice(0, 7).map((d) => d * D2R); return { ok: true, mode: 'move' }; }
     if (o.cmd === 'rest') { this.mode = 2; this.goal = DEFAULT_HELLO.rest_deg.map((d) => d * D2R); return { ok: true, mode: 'move' }; }
     if (o.cmd === 'ws_rate' || o.cmd === 'ping') return { ok: true };
+    if (o.cmd === 'set_hand' && (o.hand === 'left' || o.hand === 'right')) { this.hand = o.hand; setTimeout(() => onStatus(this.status()), 0); return { ok: true, hand: o.hand }; }
     return { ok: false, error: 'demo mode: "' + o.cmd + '" needs the arm' };
   },
 };

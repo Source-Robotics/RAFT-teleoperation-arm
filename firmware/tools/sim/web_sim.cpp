@@ -1,6 +1,6 @@
 // RAFT web UI simulator (dev tool, Windows; nothing here runs on the arm). The firmware App and the web UI
 // server run on this PC against the MuJoCo arm, so the page can be tried without hardware:
-//   web_sim.exe [--port 8080] [--bind 127.0.0.1] [--calibrated] [--fresh] [--spring-k N] [--friction Nm] [--scene file]
+//   web_sim.exe [--port 8080] [--bind 127.0.0.1] [--calibrated] [--fresh] [--left] [--spring-k N] [--friction Nm] [--scene file]
 //   then open http://localhost:8080/
 // The simulated servos have unknown zeros and torque constants like real ones (as in calib_sim.cpp), and the
 // design's directions (arm_design.h),
@@ -10,7 +10,8 @@
 //   - the page's simulator card and Shift-drag send {"cmd": "sim_hand", "mode": "hold"|"zero"|"free"|"pull", "p": [x,y,z]}
 // The PAR6 is the emulated RCB runtime (sim_rcb.h) with a follower that tracks the leader's commands, so the
 // Teleop works with any host name. Settings persist in out/web_sim_settings.bin (--fresh starts over,
-// --calibrated starts with zero and signs already measured).
+// --calibrated starts with zero and signs already measured; --left simulates a left-hand arm: the handle and the trigger
+// mirrored, the trigger servo turning the other way round, and with --calibrated the stored hand set to left).
 #include "arm_design.h"
 #include "win_web.h"
 
@@ -39,7 +40,6 @@ using namespace sim;
 namespace {
 
 const int    kZero[7] = {1517, 2903, 310, 3790, 2421, 1006, 2640};
-const int8_t (&kDir)[7] = raft::kJointDir;   // the servos sit as the design says
 const double kKtScale[7] = {1.0, 0.90, 1.10, 1.0, 1.0, 1.0, 1.0};
 
 double wall()
@@ -226,7 +226,7 @@ int main(int argc, char** argv)
     std::string scene = defaultScene(argv[0], "scene.xml");
     const char* bindIp = "127.0.0.1";
     int port = 8080;
-    bool calibrated = false, fresh = false;
+    bool calibrated = false, fresh = false, left = false;
     double springK = 824.0 * 1.10, friction = -1.0;
     for (int i = 1; i < argc; ++i) {
         const bool more = i + 1 < argc;
@@ -234,11 +234,12 @@ int main(int argc, char** argv)
         else if (!std::strcmp(argv[i], "--bind") && more) bindIp = argv[++i];
         else if (!std::strcmp(argv[i], "--calibrated")) calibrated = true;
         else if (!std::strcmp(argv[i], "--fresh")) fresh = true;
+        else if (!std::strcmp(argv[i], "--left")) left = true;
         else if (!std::strcmp(argv[i], "--spring-k") && more) springK = std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--friction") && more) friction = std::atof(argv[++i]);
         else if (!std::strcmp(argv[i], "--scene") && more) scene = argv[++i];
         else {
-            std::printf("usage: web_sim [--port 8080] [--bind 127.0.0.1] [--calibrated] [--fresh] [--spring-k N] [--friction Nm] [--scene file]\n");
+            std::printf("usage: web_sim [--port 8080] [--bind 127.0.0.1] [--calibrated] [--fresh] [--left] [--spring-k N] [--friction Nm] [--scene file]\n");
             return 2;
         }
     }
@@ -247,7 +248,9 @@ int main(int argc, char** argv)
     if (!s.arm.ok()) return 1;
     s.arm.configure(friction, 1.0);
     s.arm.setSpringK(springK);
-    for (int i = 0; i < 7; ++i) { s.bus.truth.zeroTicks[i] = kZero[i]; s.bus.truth.dir[i] = kDir[i]; s.bus.truth.ktScale[i] = kKtScale[i]; }
+    const raft::Hand hand = left ? raft::Hand::Left : raft::Hand::Right;
+    if (left) s.arm.mirrorHandle();
+    for (int i = 0; i < 7; ++i) { s.bus.truth.zeroTicks[i] = kZero[i]; s.bus.truth.dir[i] = raft::jointDir(i, hand); s.bus.truth.ktScale[i] = kKtScale[i]; }
     const double q0[7] = {0};
     s.arm.reset(q0);
     s.bus.reset();
@@ -261,7 +264,8 @@ int main(int argc, char** argv)
     if (calibrated) {
         raft::PersistentConfig c;
         raft::defaultPersistentConfig(c);
-        for (int i = 0; i < 7; ++i) { c.joint[i].zeroTicks = (int16_t)kZero[i]; c.joint[i].dir = (int8_t)kDir[i]; c.joint[i].flags = raft::CAL_ZERO | raft::CAL_DIR; }
+        c.hand = (uint8_t)hand;
+        for (int i = 0; i < 7; ++i) { c.joint[i].zeroTicks = (int16_t)kZero[i]; c.joint[i].dir = raft::jointDir(i, hand); c.joint[i].flags = raft::CAL_ZERO | raft::CAL_DIR; }
         storage.save(c);
     }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Left- or right-hand handle.** Settings, This arm, Handle (`set_hand`): a left-hand arm is the right one's mirror
+  image, with the Gripper handle and the Gripper trigger printed mirrored (assembly manual, step 8). The firmware
+  turns the trigger servo the other way round, uses the mirrored handle and trigger hinge in the gravity model and
+  asks for the trigger's stop again; the 3D view draws them mirrored. Stored in a byte that was reserved before, so
+  saved settings load as right-handed. Tested in the simulators, not yet on a left-hand arm.
+
 ## 1.0.0 (2026-11-04)
 
 The first release of RAFT with its software. Everything below has run on the first arm, except where it says

@@ -5,11 +5,11 @@ at the top, RAFT_arm_img.png (the dark view with the handle held in front).
 The arm's meshes are split into printed parts, servos, horns and screws as in render_assembly.py, each with its own
 material in the colours of RAFT's palette in robot_descriptions (the raft_* keys), and posed with the simulators'
 model's keyframes. The base of 2026-11-29 holds the ESP32-POE2 in its housing, so the board is in the model; the
-floor is the base's lowest point. (`--esp32` adds Olimex's board STEP on top of the old base, as in the assembly
-manual: ESP32-PoE_Rev_L.step or a GLB made from it, STEP needs cascadio.)
+floor is the base's lowest point. The board, the housing and the base lid take the printed parts' colour, as in
+the robot description.
 
     pip install mujoco trimesh pillow numpy
-    python tools/render_gallery.py [--esp32 path/to/ESP32-PoE_Rev_L.step]
+    python tools/render_gallery.py
 """
 import argparse
 import sys
@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import render_assembly as ra  # noqa: E402  (shell sorting, the board, fonts)
+import render_assembly as ra  # noqa: E402  (shell sorting, fonts)
 
 OUT = ra.ROOT / "Photos"
 SS = 2                                                   # rendered at twice the saved size, then scaled down
@@ -49,20 +49,16 @@ MATS = {cls: dict(rgba=" ".join(f"{c:.4g}" for c in _rgba(PALETTE[key])), specul
                                  ("horn", "horns", "0.9", "0.9"), ("screw", "fasteners", "0.8", "0.8"))}
 
 
-def pieces_with_links(esp32):
+def pieces_with_links():
     """the arm's pieces (standby pose, world coordinates) with the link each one rides on"""
     meshes, axes = ra.world_meshes()
-    pieces = ra.build_pieces(meshes, axes)
+    pieces = ra.build_pieces(meshes, axes, base=False)
     owner = {}
     for link in ra.LINKS:                                # every piece is cut from one link's mesh: match a vertex
         for v in np.round(meshes[link].vertices, 7):
             owner.setdefault(tuple(v), link)
     for p in pieces.values():
         p["link"] = owner.get(tuple(np.round(p["mesh"].vertices[0], 7)), "base_link")
-    if esp32:
-        for name, p in ra.board_pieces(esp32).items():
-            p["link"] = "base_link"
-            pieces[name] = p
     return pieces
 
 
@@ -80,13 +76,7 @@ def build_model(pieces, theme, tmp):
         path = Path(tmp) / f"{name}.stl"
         p["mesh"].export(path)
         assets.append(f'<mesh name="{name}" file="{path.as_posix()}" inertia="shell"/>')
-        if p["cls"] == "electronics":
-            r, g, b, a = p["rgba"]
-            mats.append(f'<material name="m_{name}" rgba="{r} {g} {b} {a}" specular="0.4" shininess="0.5"/>')
-            mat = f"m_{name}"
-        else:
-            mat = f"m_{p['cls']}"
-        bodies[p["link"]].append(f'<geom type="mesh" mesh="{name}" material="{mat}" contype="0" conaffinity="0"/>')
+        bodies[p["link"]].append(f'<geom type="mesh" mesh="{name}" material="m_{p["cls"]}" contype="0" conaffinity="0"/>')
     floor_z = base_floor(pieces)
     hz = tuple((a + b) / 2 for a, b in zip(t["top"], t["bottom"]))     # the sky gradient at the horizon
     top, bot, fl, hor = (" ".join(f"{c:.3f}" for c in x) for x in (t["top"], t["bottom"], t["floor"], hz))
@@ -192,10 +182,9 @@ def posed_points(pieces, poser, key, links=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--esp32", help="the ESP32-PoE STEP (or GLB), to show the board on the Base")
-    a = ap.parse_args()
+    ap.parse_args()
     OUT.mkdir(exist_ok=True)
-    pieces = pieces_with_links(a.esp32)
+    pieces = pieces_with_links()
     floor_z = base_floor(pieces)
     poser = Poser()
     HERO = ("handle_in_front", 116, -18)

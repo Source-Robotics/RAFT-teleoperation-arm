@@ -1,17 +1,17 @@
 """Render the assembly manual's pictures from the robot description into "Assembly manual/images/".
 
-Every link mesh of the arm's model (the simulators' MJCF, CAD link names) is split into its shells and sorted into printed parts, servos (one piece per
-servo, with its 4 mounting screws), horns and M3 screws (the joint stops and the base lid's). The pictures show the
-arm in its standby pose, built up step by step:
+Every link mesh of the arm's model (the simulators' MJCF, CAD link names) is split into its shells and sorted into
+printed parts, servos (one piece per servo, with its 4 mounting screws), horns and M3 screws (the joint stops). The
+Base (redrawn 2026-11-29) is four pieces: the Base plate that holds J1's servo, the Housing under it, the U-shaped
+Base lid on top, and the ESP32-POE2 under the plate, its parts facing down, drawn in its own colours. The model has no
+screws for the board, the Housing or the lid: this tool draws their M3 x 8 at the holes in the CAD. The pictures show
+the arm in its standby pose, built up step by step:
 - **Fitted parts:** light grey.
 - **New parts:** in colour.
 - **A part that goes onto a horn:** drawn pulled back along that joint's axis, with an arrow to where it goes.
 
-The ESP32-PoE is not in the arm's model. Given its STEP (Olimex ESP32-PoE rev L, `ESP32-PoE_Rev_L.step`), the
-pictures show it on the Base's three posts, in its own colours (reading STEP needs `pip install cascadio`):
-
-    pip install mujoco trimesh pillow numpy
-    python tools/render_assembly.py [--esp32 path/to/ESP32-PoE_Rev_L.step]
+    pip install mujoco trimesh pillow numpy scipy
+    python tools/render_assembly.py
 """
 import argparse
 import math
@@ -40,11 +40,18 @@ COL = {
     ("horn", "new"): (0.57, 0.74, 0.84, 1), ("horn", "done"): (0.70, 0.72, 0.76, 1), ("horn", "ghost"): (0.70, 0.72, 0.76, 0.3),
     ("screw", "new"): (0.43, 0.37, 0.61, 1), ("screw", "done"): (0.58, 0.59, 0.63, 1), ("screw", "ghost"): (0.58, 0.59, 0.63, 0.3),
 }
-# the ESP32-PoE on the Base: the board's three 2.2 mm mounting holes, in ESP32-PoE_Rev_L.step's own frame (2.55, 52.68),
-# (25.42, 52.69) and (7.37, 2.62) mm, land on the Base's three posts (-3.68, 41.94), (-3.68, 19.10) and (-53.71, 37.12) mm
-# (9 mm tall) with the board turned -90 deg about z: 0.03 mm off at most. Found with height maps of both meshes.
-ESP_ROT_DEG, ESP_SHIFT = -90.0, np.array([-0.05636, 0.04449, 0.009])
-ESP_POSTS = np.array([[-0.00368, 0.04194, 0.009], [-0.00368, 0.01910, 0.009], [-0.05371, 0.03712, 0.009]])
+# the ESP32-POE2 in its own colours: Olimex's red board, its parts dark, the Ethernet jack's shield metal
+BOARD_RGBA = {"pcb": (0.74, 0.12, 0.12, 1), "parts": (0.13, 0.13, 0.15, 1), "jack": (0.80, 0.81, 0.83, 1)}
+# The Base's screws, from height maps of the 2026-11-29 CAD (base frame, mm): (x, y) of each hole, where the head sits
+# (z) and which way the screw points into the part. All are M3 x 8.
+#   board:   through the board's 3.2 mm holes into the plate's 2.7 mm holes (5 mm floor), the head under the board
+#   housing: through the plate floor's 3.1 mm holes into the Housing's 2.7 mm holes (14 mm deep), the head on the floor
+#   lid:     through the lid's 3.1 mm holes into the plate rim's 2.7 mm holes (10 mm deep), the head on the lid
+BASE_SCREWS = {
+    "board": ([(-30.2, 32.6), (19.8, 32.6), (-30.2, -19.4), (19.8, -19.4)], -3.8, +1),
+    "housing": ([(-51.0, 41.75), (22.55, 41.8), (-51.0, -41.75), (22.55, -41.8)], 5.0, -1),
+    "lid": ([(-55.0, 31.0), (27.5, 31.0), (-55.0, -31.9), (27.5, -31.9)], 22.3, -1),
+}
 INK = (41, 43, 55)                      # Dark Gray
 CYAN = (55, 198, 165)                   # Moderate Cyan
 CORE = (20, 57, 82)                     # Core Blue
@@ -76,8 +83,6 @@ def kind(shell):
         return "horn"                                    # 25-tooth disc horn, 18 mm across
     if abs(e[0] - 8) < 1 and abs(e[1] - 5.5) < 0.6 and abs(e[2] - 5.5) < 0.6:
         return "m3"                                      # M3 x 8 socket head (a joint stop)
-    if abs(e[0] - 10) < 1 and abs(e[1] - 2.8) < 0.4 and abs(e[2] - 2.8) < 0.4:
-        return "m3"                                      # M3 drawn as a plain shank (the base lid)
     if abs(e[0] - 6.4) < 0.5 and abs(e[1] - 1.9) < 0.3:
         return "servo_screw"                             # the servo's own mounting screws
     if (shell.is_watertight and abs(shell.volume) * 1e9 > 2000) or e[0] > 50:
@@ -114,12 +119,62 @@ def clusters(shells, gap=0.0004):
     return list(groups.values())
 
 
-def build_pieces(meshes, axes):
-    """pieces: name -> dict(mesh, cls)"""
+def split_base(shells):
+    """the Base's own pieces: the Housing (94 x 90 mm, down to the floor), the lid (3 mm thick, on top) and the
+    ESP32-POE2's shells (everything else below the plate); the rest is the plate with J1's servo"""
+    housing, lid, board, rest = None, None, [], []
+    for s in shells:
+        lo, hi = s.bounds
+        if s.extents.max() > 0.08 and lo[2] < -0.04:
+            housing = s
+        elif s.extents.max() > 0.08 and s.extents.min() < 0.0035 and lo[2] > 0.01:
+            lid = s
+        elif hi[2] < -0.0003:
+            board.append(s)
+        else:
+            rest.append(s)
+    return rest, housing, lid, board
+
+
+def m3_screw(x, y, z, into, length=0.008):
+    """an M3 socket head cap screw (head 5.5 x 3 mm): its head's underside at (x, y, z) mm, pointing +z or -z (into)"""
+    head = trimesh.creation.cylinder(radius=0.00275, height=0.003, sections=32)
+    head.apply_translation([0, 0, -0.0015 * into])
+    shank = trimesh.creation.cylinder(radius=0.0015, height=length, sections=24)
+    shank.apply_translation([0, 0, 0.5 * length * into])
+    s = trimesh.util.concatenate([head, shank])
+    s.apply_translation(np.array([x, y, z]) / 1000)
+    return s
+
+
+def base_pieces(board):
+    """the ESP32-POE2 in three colours, and the M3 x 8 of the board, the Housing and the lid"""
+    pcb = max(board, key=lambda s: s.extents.max())
+    others = [s for s in board if s is not pcb]
+    jack = min(others, key=lambda s: s.bounds[0][0])            # the Ethernet jack sticks out at the back (-x)
+    parts = [s for s in others if s is not jack]
+    pieces = {"esp_pcb": dict(mesh=pcb, cls="electronics", rgba=BOARD_RGBA["pcb"]),
+              "esp_jack": dict(mesh=jack, cls="electronics", rgba=BOARD_RGBA["jack"]),
+              "esp_parts": dict(mesh=trimesh.util.concatenate(parts), cls="electronics", rgba=BOARD_RGBA["parts"])}
+    for group, (holes, z, into) in BASE_SCREWS.items():
+        for k, (x, y) in enumerate(holes):
+            pieces[f"m3_{group}_{k}"] = dict(mesh=m3_screw(x, y, z, into), cls="screw")
+    return pieces
+
+
+def build_pieces(meshes, axes, base=True):
+    """pieces: name -> dict(mesh, cls); base=False leaves the Base's housing, lid and board in its printed part and
+    draws no screws for them (the README pictures show the arm as the robot description colours it)"""
     pieces, shells = {}, {}
     for link in LINKS:
         shells[link] = {"printed": [], "servo": [], "servo_screw": [], "m3": [], "horn": []}
-        for s in meshes[link].split(only_watertight=False):
+        own = meshes[link].split(only_watertight=False)
+        if link == "base_link" and base:
+            own, housing, lid, board = split_base(own)
+            pieces["base_housing"] = dict(mesh=housing, cls="printed")
+            pieces["base_lid"] = dict(mesh=lid, cls="printed")
+            pieces.update(base_pieces(board))
+        for s in own:
             shells[link][kind(s)].append(s)
     for link in LINKS:
         for h in shells[link]["horn"]:
@@ -127,11 +182,7 @@ def build_pieces(meshes, axes):
             pieces[f"horn_{j}"] = dict(mesh=h, cls="horn")
     for link in LINKS:
         sh = shells[link]
-        lids = [s for s in sh["printed"] if link == "base_link" and s.extents.min() < 0.003]
-        body = [s for s in sh["printed"] if s not in lids]
-        pieces[f"{link}_printed"] = dict(mesh=trimesh.util.concatenate(body), cls="printed")
-        if lids:
-            pieces["base_lid"] = dict(mesh=trimesh.util.concatenate(lids), cls="printed")
+        pieces[f"{link}_printed"] = dict(mesh=trimesh.util.concatenate(sh["printed"]), cls="printed")
         # servos: the shells that touch make one servo; the biggest groups are the servos of this link's joints
         joints = [j for j in JOINTS if SERVO_LINK[j] == link]
         if joints:
@@ -158,32 +209,6 @@ def build_pieces(meshes, axes):
         for k, s in enumerate(sh["m3"]):
             pieces[f"m3_{link}_{k}"] = dict(mesh=s, cls="screw")
     return pieces
-
-
-def board_pieces(path):
-    """the ESP32-PoE from its STEP (or a GLB), one piece per colour, placed on the Base's posts"""
-    path = Path(path)
-    if path.suffix.lower() in (".step", ".stp"):
-        import cascadio                                  # pip install cascadio
-        glb = Path(tempfile.gettempdir()) / (path.stem + ".glb")
-        cascadio.step_to_glb(str(path), str(glb), tol_linear=0.05, tol_angular=0.5)
-        path = glb
-    sc = trimesh.load(path)
-    c, s_ = math.cos(math.radians(ESP_ROT_DEG)), math.sin(math.radians(ESP_ROT_DEG))
-    place = np.array([[c, -s_, 0, ESP_SHIFT[0]], [s_, c, 0, ESP_SHIFT[1]], [0, 0, 1, ESP_SHIFT[2]], [0, 0, 0, 1]])
-    by_colour = {}
-    for node in sc.graph.nodes_geometry:
-        tf, name = sc.graph[node]
-        g = sc.geometry[name].copy()
-        g.apply_transform(place @ tf)
-        try:
-            rgba = np.array(g.visual.material.baseColorFactor, float)
-            rgba = rgba / 255.0 if rgba.max() > 1 else rgba
-        except AttributeError:
-            rgba = np.array([0.55, 0.56, 0.6, 1.0])
-        by_colour.setdefault(tuple(np.round(rgba, 2)), []).append(trimesh.Trimesh(g.vertices, g.faces))
-    return {f"esp_{k}": dict(mesh=trimesh.util.concatenate(ms), cls="electronics", rgba=tuple(col))
-            for k, (col, ms) in enumerate(by_colour.items())}
 
 
 # ---------------------------------------------------------------- a static scene: every piece a world geom
@@ -293,21 +318,24 @@ def title(dr, number, text):
     dr.text((40 + nw + 60, 48), text, fill=INK, font=f2)
 
 
+
+
 # ---------------------------------------------------------------- the steps
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--esp32", help="the ESP32-PoE STEP (or GLB), to show the board on the Base")
+    ap.add_argument("--only", nargs="*", help="render only these pictures, by name without .png (e.g. 09_esp32)")
+    ap.add_argument("--out", default=str(OUT), help="where the pictures go (default: the manual's images folder)")
     args = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
     meshes, axes = world_meshes()
     P = build_pieces(meshes, axes)
-    if args.esp32:
-        P.update(board_pieces(args.esp32))
     for k, p in P.items():
         e = np.sort(p["mesh"].extents * 1000)[::-1]
-        print(f"  {k:28s} {p['cls']:8s} {e[0]:6.1f} x {e[1]:5.1f} x {e[2]:5.1f} mm")
+        print(f"  {k:28s} {p['cls']:11s} {e[0]:6.1f} x {e[1]:5.1f} x {e[2]:5.1f} mm")
     J = dict(zip(["J1", "J2", "J3", "J4", "J5", "J6", "J7"], JOINTS))
     box_centre = lambda n: P[n]["mesh"].bounds.mean(axis=0)
+    UP, DOWN = np.array([0.0, 0.0, 1.0]), np.array([0.0, 0.0, -1.0])
 
     def away(jk):
         """along joint jk's axis, from its servo through its horn"""
@@ -322,12 +350,20 @@ def main():
     def stops(link):
         return [n for n in P if n.startswith(f"m3_{link}_")]
 
+    def screws(group):
+        return [n for n in P if n.startswith(f"m3_{group}_")]
+
     built, steps = set(), []
 
-    def step(key, number, text, new, move=(), along=None, dist=0.05, ghost=(), labels=(), az=135, el=-20, margin=1.5, at=None, only=None):
+    def step(key, number, text, new, move=(), along=None, dist=0.05, at=None, more=(), ghost=(), labels=(), az=135, el=-20,
+             margin=1.5, only=None, floor=True, focus=None):
+        """move/along/dist/at: the part that goes on, pulled back, with an arrow from `at` to where it goes;
+        more: further groups that move, each (names, direction, distance, arrow anchor or None)"""
         new = [n for n in new if n in P]
-        steps.append(dict(key=key, number=number, text=text, new=new, done=set(built), move=[n for n in move if n in P],
-                          along=along, dist=dist, ghost=set(ghost), labels=list(labels), az=az, el=el, margin=margin, at=at, only=only))
+        moves = ([([n for n in move if n in P], along, dist, at)] if move else []) + \
+            [([n for n in ns if n in P], a, d_, a_) for ns, a, d_, a_ in more]
+        steps.append(dict(key=key, number=number, text=text, new=new, done=set(built), moves=moves, ghost=set(ghost),
+                          labels=list(labels), az=az, el=el, margin=margin, only=only, floor=floor, focus=focus))
         built.update(new)
 
     hJ = lambda jk: f"horn_{J[jk]}"
@@ -349,9 +385,9 @@ def main():
                  (hJ("J3"), "J3 horn", (-290, -90)), (hJ("J4"), "J4 horn", (250, -70)),
                  *[(n, "M3 × 8 stop screw", (240, 120)) for n in stops("link3")]], az=150, el=-22, margin=1.6)
     # the elbow, with both servos in it, goes onto the upper arm through J3's horn: it moves from the horn toward its servo
-    steps.append(dict(key="04b_elbow_on", number="4b", text="Elbow onto the Upper arm", new=[], done=set(built), move=elbow,
-                      along=-away("J3"), dist=0.055, ghost=set(), az=140, el=-16, margin=1.45, at=hJ("J3"), only=None,
-                      labels=[("link3_printed", "Elbow", (230, -150)), (hJ("J3"), "J3 horn to the Upper arm: 4 × M2", (-140, 230))]))
+    step("04b_elbow_on", "4b", "Elbow onto the Upper arm", [], move=elbow, along=-away("J3"), dist=0.055, at=hJ("J3"),
+         labels=[("link3_printed", "Elbow", (230, -150)), (hJ("J3"), "J3 horn to the Upper arm: 4 × M2", (-140, 230))],
+         az=140, el=-16, margin=1.45)
     step("05a_lower_arm", "5a", "Lower arm onto J4's horn", ["link4_printed"], move=["link4_printed"], along=away("J4"), dist=0.055,
          labels=[("link4_printed", "Lower arm", (200, -170)), (hJ("J4"), "4 × M2", (-250, 120))], at=hJ("J4"), az=130, el=-22)
     step("05b_j5_servo", "5b", "J5 servo and stop screw into the Lower arm", [*servo_set("J5"), hJ("J5"), *stops("link4")], move=[hJ("J5")],
@@ -372,64 +408,87 @@ def main():
     step("08_trigger", "8", "Gripper trigger onto its horn", ["gripper_trigger_printed"], move=["gripper_trigger_printed"],
          along=away("J7"), dist=0.045, labels=[("gripper_trigger_printed", "Gripper trigger", (230, 120)), (hJ("J7"), "4 × M2", (-260, -130))],
          at=hJ("J7"), az=130, el=-20)
-    board = [n for n in P if n.startswith("esp_")]
-    if board:
-        base_only = ["base_link_printed", *servo_set("J1"), hJ("J1"), "base_lid", *stops("base_link")]
-        pcb = max(board, key=lambda n: P[n]["mesh"].area)
-        steps.append(dict(key="09_esp32", number="9", text="ESP32-PoE onto its three posts", new=board, done=set(built), move=board,
-                          along=np.array([0.0, 0.0, 1.0]), dist=0.035, ghost=set(), az=200, el=-34, margin=1.25, at=None,
-                          only=[*base_only, *board], labels=[(pcb, "ESP32-PoE", (230, -150)),
-                                                          (ESP_POSTS[0], "3 posts", (220, 150))]))
-        built.update(board)
-    lid = ["base_lid", *stops("base_link")]
-    step("10_base_lid", "10", "Base lid", lid, move=lid, along=np.array([0.0, 0.0, 1.0]), dist=0.03,
-         labels=[("base_lid", "Base lid", (-280, -130)), *[(n, "2 × M3 × 8", (200, -120)) for n in stops("base_link")[:1]]], az=120, el=-30,
-         margin=1.3, only=["base_link_printed", *servo_set("J1"), hJ("J1"), *lid, *board])
-    names = {"base_link_printed": "Base", "link1_printed": "Shoulder", "link2_printed": "Upper arm", "link3_printed": "Elbow",
-             "link4_printed": "Lower arm", "link5_printed": "Wrist", "link6_printed": "Gripper handle", "gripper_trigger_printed": "Gripper trigger"}
-    offs = {"base_link_printed": (-260, 90), "link1_printed": (-260, 40), "link2_printed": (-280, 0), "link3_printed": (-230, -130),
-            "link4_printed": (-170, -150), "link5_printed": (150, -190), "link6_printed": (220, -90), "gripper_trigger_printed": (200, 130)}
-    overview = dict(key="00_arm", number="", text="", new=[], done=set(built), move=[], along=None, dist=0, ghost=set(),
-                    labels=[(k, v, offs[k]) for k, v in names.items()], az=128, el=-16, margin=1.12, at=None, only=None)
+    # the Base: the board under the plate (seen from below), the Housing under it, the lid on top
+    plate = ["base_link_printed", *servo_set("J1"), hJ("J1")]
+    board = ["esp_pcb", "esp_jack", "esp_parts"]
+    # screws: [0] back left, [1] front left, [2] back right, [3] front right (BASE_SCREWS)
+    step("09_esp32", "9a", "ESP32-POE2 under the Base", [*board, *screws("board")], move=board, along=DOWN, dist=0.035,
+         at="esp_pcb", more=[(screws("board"), DOWN, 0.065, screws("board")[3])], only=[*plate, *board, *screws("board")],
+         floor=False, focus=[*plate, *board, *screws("board")],
+         labels=[("esp_pcb", "ESP32-POE2, parts facing down", (250, 40)), ("esp_jack", "Ethernet jack at the back", (-250, -170)),
+                 (screws("board")[3], "4 × M3 × 8", (130, 110)), ("base_link_printed", "Base, seen from below", (250, -150))],
+         az=55, el=22, margin=1.3)
+    housing = ["base_housing", *screws("housing")]
+    step("09b_housing", "9b", "Housing under the Base", housing, move=["base_housing"], along=DOWN, dist=0.045,
+         more=[(screws("housing"), UP, 0.035, screws("housing")[2])], only=[*plate, *board, *screws("board"), *housing],
+         focus=[*plate, *housing],
+         labels=[("base_housing", "Housing", (250, 120)), (screws("housing")[2], "4 × M3 × 8", (-200, 110))],
+         az=130, el=-26, margin=1.3)
+    lid = ["base_lid", *screws("lid")]
+    step("10_base_lid", "10", "Base lid", lid, move=["base_lid"], along=UP, dist=0.03,
+         more=[(screws("lid"), UP, 0.06, screws("lid")[0])], only=[*plate, *board, *screws("board"), *housing, *lid],
+         focus=[*plate, *housing, *lid],
+         labels=[("base_lid", "Base lid", (-280, 70)), (screws("lid")[0], "4 × M3 × 8", (220, -120))],
+         az=120, el=-30, margin=1.2)
+    names = {"base_link_printed": "Base", "base_housing": "Housing", "link1_printed": "Shoulder", "link2_printed": "Upper arm",
+             "link3_printed": "Elbow", "link4_printed": "Lower arm", "link5_printed": "Wrist", "link6_printed": "Gripper handle",
+             "gripper_trigger_printed": "Gripper trigger"}
+    offs = {"base_link_printed": (-260, 60), "base_housing": (-260, 60), "link1_printed": (-260, 40), "link2_printed": (-280, 0),
+            "link3_printed": (-230, -130), "link4_printed": (-170, -150), "link5_printed": (150, -190), "link6_printed": (220, -90),
+            "gripper_trigger_printed": (200, 130)}
+    overview = dict(key="00_arm", number="", text="", new=[], done=set(built), moves=[], ghost=set(),
+                    labels=[(k, v, offs[k]) for k, v in names.items()], az=128, el=-16, margin=1.12, only=None, floor=True, focus=None)
 
     with tempfile.TemporaryDirectory() as tmp:
         m, d = scene(P, tmp)
         r = mujoco.Renderer(m, H, W)
         gid = {n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, n) for n in P}
+        floor = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "floor")
         pos0 = {n: m.geom_pos[g].copy() for n, g in gid.items()}     # the compiler's offset to each mesh's centre
         for s in [overview] + steps:
-            off = s["along"] * s["dist"] if s["along"] is not None else np.zeros(3)
+            if args.only and s["key"] not in args.only:
+                continue
+            off = {n: np.zeros(3) for n in P}
+            for names_, along, dist, _ in s["moves"]:
+                for n in names_:
+                    off[n] = off[n] + along * dist
+            moving = {n for names_, *_ in s["moves"] for n in names_}
+            shown = []
             for n, g in gid.items():
-                state = "ghost" if n in s["ghost"] else "new" if n in s["new"] or n in s["move"] else "done" if n in s["done"] else None
+                state = "ghost" if n in s["ghost"] else "new" if n in s["new"] or n in moving else "done" if n in s["done"] else None
                 if s["only"] is not None and n not in s["only"]:
                     state = None
                 if state and "rgba" in P[n]:                 # the board in its own colours
                     m.geom_rgba[g] = P[n]["rgba"][:3] + ((0.3,) if state == "ghost" else (1.0,))
                 else:
                     m.geom_rgba[g] = COL[(P[n]["cls"], state)] if state else (0, 0, 0, 0)
-                m.geom_pos[g] = pos0[n] + (off if n in s["move"] else 0)
+                m.geom_pos[g] = pos0[n] + off[n]
+                if state:
+                    shown.append(n)
+            # the floor under the lowest piece shown; out of sight for a view from below
+            m.geom_pos[floor][2] = min(P[n]["mesh"].bounds[0][2] + off[n][2] for n in shown) - 0.0005 if s["floor"] else -5.0
             mujoco.mj_forward(m, d)
-            focus = s["new"] + s["move"] if s["new"] or s["move"] else list(s["done"])
+            focus = s["focus"] or (s["new"] + sorted(moving) if s["new"] or moving else list(s["done"]))
             pts = []
             for n in focus:
                 b = P[n]["mesh"].bounds
-                pts += [b[0], b[1]] + ([b[0] + off, b[1] + off] if n in s["move"] else [])
+                pts += [b[0], b[1]] + ([b[0] + off[n], b[1] + off[n]] if n in moving else [])
             cam = fit_camera(pts, s["az"], s["el"], s["margin"])
             r.update_scene(d, camera=cam)
             img = Image.fromarray(r.render())
             dr = ImageDraw.Draw(img)
-            if s["move"]:
-                c = box_centre(s["at"]) if s["at"] else np.mean([box_centre(n) for n in s["move"]], axis=0)
-                arrow(dr, project(c + off, cam), project(c, cam))
+            for names_, along, dist, at in s["moves"]:
+                c = box_centre(at) if at else np.mean([box_centre(n) for n in names_], axis=0)
+                arrow(dr, project(c + along * dist, cam), project(c, cam))
             fl = font(34)
             for n, text, o in s["labels"]:
                 if isinstance(n, np.ndarray):                   # a point, not a piece
                     label(dr, project(n, cam), text, o, fl)
                 elif n in P:
-                    label(dr, project(box_centre(n) + (off if n in s["move"] else 0), cam), text, o, fl)
+                    label(dr, project(box_centre(n) + off[n], cam), text, o, fl)
             if s["number"]:
                 title(dr, s["number"], s["text"])
-            img.resize((1000, round(1000 * H / W)), Image.LANCZOS).save(OUT / f"{s['key']}.png", optimize=True)
+            img.resize((1000, round(1000 * H / W)), Image.LANCZOS).save(out / f"{s['key']}.png", optimize=True)
             print(f"  wrote {s['key']}.png")
         r.close()
 

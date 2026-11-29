@@ -7,8 +7,11 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
 
 ## Before you start
 
-- **Print the 11 parts** with the settings in the [print table](../3D%20print%20files/RAFT%20Teleop%20Arm%20Print%20Table%20-%20Sheet1.pdf),
-  and remove all support material. The firmware's gravity model expects the masses in that table.
+- **Print the 12 parts** with the settings in the [print table](../3D%20print%20files/RAFT%20Teleop%20Arm%20Print%20Table%20-%20Sheet1.pdf),
+  and remove all support material: Base, Housing, Base lid, Shoulder and its lid, Upper arm, Elbow and its lid, Lower
+  arm, Wrist, Gripper handle, Gripper trigger. The firmware's gravity model expects the masses in that table.
+  The print table and the 3MF bundles in [`3D print files`](../3D%20print%20files) still have the Base, Shoulder and
+  Upper arm from before the 2026-11-29 redesign (no Housing); the new files follow.
 - **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. It is easiest to
   set them before they go into the arm: follow [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids),
   one servo at a time, then put a label with its joint on each servo.
@@ -56,6 +59,7 @@ straight, trigger parallel to the handle's face.
 | Light blue | Horns |
 | Purple | Screws |
 | Grey | Parts already fitted |
+| Red | The ESP32-POE2, in its own colours |
 
 A see-through part has a servo going into it. A part drawn away from the arm goes where its arrow points.
 
@@ -64,7 +68,7 @@ A see-through part has a servo going into it. A part drawn away from the arm goe
 ### 1. J1 servo into the Base
 
 Fit the J1 servo (ID 0) into the Base with its 4 screws, then its horn onto the output with the horn screw. Lead the
-servo's cable out toward the electronics.
+servo's cable down under the Base, where the ESP32-POE2 goes in step 9.
 
 ![Step 1](images/01_base.png)
 
@@ -138,16 +142,26 @@ arm's mirror image. Every other part, and the J6 stop screw (step 6b), stay as t
 plane. The trigger servo then sits the other way round in its pocket. In the web UI, set Settings, This arm, Handle
 to Left hand, then catch the trigger at its stop again (Calibrate).
 
-### 9. ESP32-PoE onto its three posts
+### 9. Electronics under the Base
 
-Lay the ESP32-PoE on the three posts of the Base plate, with its Ethernet jack at the plate's edge: its three mounting
-holes sit over the posts. Fix it to the posts with 3 × M2 (4 or 5 mm).
+**9a.** Lay the arm on its side, so you can reach under the Base. Fix the ESP32-POE2 under the Base with 4 × M3 × 8,
+its parts facing down and its Ethernet jack toward the back of the arm. The screws go up through the board's four
+mounting holes and cut their thread in the Base's holes.
 
-![Step 9](images/09_esp32.png)
+![Step 9a](images/09_esp32.png)
+
+Now wire the board, while it is open: EXT1 to the TTLinker and the switch, the TTLinker to J1's servo cable (see
+[Wiring](#wiring)).
+
+**9b.** Put the Housing under the Base and fix it with 4 × M3 × 8 from above: through the four holes in the corners
+of the Base's floor into the Housing's walls. The Housing is open at the front and at the back, where the network
+cable plugs into the board.
+
+![Step 9b](images/09b_housing.png)
 
 ### 10. Base lid
 
-When the cables are in place (see Wiring), close the Base with its lid and 2 × M3 × 8.
+Close the Base with its lid and 4 × M3 × 8.
 
 ![Step 10](images/10_base_lid.png)
 
@@ -186,6 +200,6 @@ variant on USB and the power budget are in [bring-up step 2](../firmware/docs/br
 4. **Spring (optional).** The J2 counterbalance: [`firmware/docs/spring_mount.md`](../firmware/docs/spring_mount.md).
 
 The pictures are rendered from the arm's 3D model (the simulators' model in `firmware/tools/sim/model`) by
-[`tools/render_assembly.py`](../tools/render_assembly.py). Run it again after a CAD change. The ESP32-PoE is not part
-of the arm's model: the tool adds it from Olimex's board STEP (`--esp32 ESP32-PoE_Rev_L.step`, needs
-`pip install cascadio`).
+[`tools/render_assembly.py`](../tools/render_assembly.py). Run it again after a CAD change. The ESP32-POE2 is part of
+the Base's model. The model has no screws for the board, the Housing or the Base lid: the tool draws their M3 × 8 at
+the holes in the CAD.

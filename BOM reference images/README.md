@@ -6,7 +6,8 @@ Each picture keeps its own licence. The CERN-OHL-S and GPL licences of this repo
 | File | What | Source | Licence |
 |---|---|---|---|
 | `HLS3606M_servo.jpg` | The HLS3606M and what comes in its box: lead, aluminium horn, screws, splitter board, plastic horns | Feetech, from the HLS3606 datasheet ([`datasheets/HL_3606_C001_datasheet.pdf`](../datasheets/HL_3606_C001_datasheet.pdf)) | © Feetech |
-| `ESP32-POE.jpg` | Olimex ESP32-PoE | Olimex, from the ESP32-POE user manual ([`datasheets/ESP32-POE-user-manual.pdf`](../datasheets/ESP32-POE-user-manual.pdf)) | © Olimex |
+| `ESP32-POE2.jpg` | Olimex ESP32-POE2 | Olimex, from the ESP32-POE2 user manual, rev 2.7, page 8 ([`datasheets/ESP32-POE2-user-manual.pdf`](../datasheets/ESP32-POE2-user-manual.pdf)) | © Olimex |
+| `ESP32-POE.jpg` | Olimex ESP32-PoE, the first arm's board | Olimex, from the ESP32-POE user manual ([`datasheets/ESP32-POE-user-manual.pdf`](../datasheets/ESP32-POE-user-manual.pdf)) | © Olimex |
 | `TTLinker_mini.jpg` | TTLinker mini | From the TTLinker datasheet ([`datasheets/TTLINKER.pdf`](../datasheets/TTLINKER.pdf)) | © its maker |
 | `bench_power_supply.jpg` | A bench power supply | [Derrick Parker, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bench_power_supply.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `toggle_switch.jpg` | A toggle switch | [Jason Zack (Jszack) at English Wikipedia, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:On-Off_Switch.jpg) | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |

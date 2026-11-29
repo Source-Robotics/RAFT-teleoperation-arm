@@ -12,7 +12,12 @@
   properties are the export's (216.90 g, solid density). The shoulder (47.30 g) and the upper arm (18.83 g) take the
   export's change on top of the PDF's figures; the kinematics are unchanged. The simulators' floor, the web UI's
   floor and shadow, the URDF viewer and the README pictures follow; robot_descriptions builds RAFT's packages from
-  the same model. The assembly manual's base steps (9, 10) and the print files still show the old parts.
+  the same model. The print files still have the old parts.
+- **Assembly manual and BOM for the new base.** Step 9a fixes the ESP32-POE2 under the Base with 4 × M3 × 8, its
+  parts facing down; 9b adds the Housing under it (4 × M3 × 8 through the Base's floor); step 10 closes the Base lid
+  with 4 × M3 × 8. Every picture is rendered again from the new model; `tools/render_assembly.py` takes the board
+  from the Base's mesh and draws these screws at the holes in the CAD. BOM: 25 M3 × 8 (20 used), 33 M2 (the board's
+  three M2 are gone), the ESP32-POE2's picture and its user manual in `datasheets/`.
 - **Olimex ESP32-POE2.** The `main_poe2` build (and `main_poe2_ota`) sets the Ethernet up for the ESP32-POE2, whose
   WROVER-E module keeps GPIO16/17 for its PSRAM and clocks the PHY from GPIO0; it tells the board by its PSRAM, so
   it also runs on an ESP32-PoE. The `main` build stays as it was for the first arm's ESP32-PoE. The boot log and the

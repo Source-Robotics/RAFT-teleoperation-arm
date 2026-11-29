@@ -80,7 +80,7 @@ top.
 | [`raft_description`](raft_description/) | the model guide: URDF and MuJoCo downloads, from [robot_descriptions](https://github.com/Source-Robotics/robot_descriptions) |
 | [`examples/`](examples/) | `gravity_comp.py`: the arm floating in MuJoCo |
 | [`tools/`](tools/) | `render_assembly.py` (the assembly pictures), `render_gallery.py` (the picture at the top and the gallery) |
-| [`datasheets/`](datasheets/) | ESP32-PoE (the first arm's board), HLS3606, TTLinker |
+| [`datasheets/`](datasheets/) | ESP32-POE2, ESP32-PoE (the first arm's board), HLS3606, TTLinker |
 
 ## ⚒️How to build ?
 

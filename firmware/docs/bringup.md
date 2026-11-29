@@ -54,7 +54,7 @@ Both at once is safe only because the Ethernet port gives no power: never USB to
 
 | Item | Notes |
 |---|---|
-| Olimex ESP32-POE2 | WROVER-E module, which keeps GPIO16/17 for its PSRAM and clocks the Ethernet from GPIO0: flash the `main_poe2` build (step 4). The first arm's ESP32-PoE (WROOM-32, clock on GPIO17) takes the `main` build. User manual: Olimex's [ESP32-POE2 repository](https://github.com/OLIMEX/ESP32-POE2), `DOCUMENTS`. |
+| Olimex ESP32-POE2 | WROVER-E module, which keeps GPIO16/17 for its PSRAM and clocks the Ethernet from GPIO0: flash the `main_poe2` build (step 4). The first arm's ESP32-PoE (WROOM-32, clock on GPIO17) takes the `main` build. User manual: `datasheets/ESP32-POE2-user-manual.pdf` (rev 2.7; the latest is in Olimex's [ESP32-POE2 repository](https://github.com/OLIMEX/ESP32-POE2), `DOCUMENTS`). |
 | TTLinker mini | Half-duplex bus adapter (74HC126), `datasheets/TTLINKER.pdf`. Its logic runs from its own 5 V regulator: see 2.1. |
 | Servo power | Running: the ESP32-POE2's +5VP (5 V, 1.5 A from PoE, EXT1 pin 3), see 2.2 and the budget in 2.6. At the bench on USB (servo IDs, flashing with the servos on): a separate 5 to 7 V supply of 1.5 A or more with a floating output, instead of +5VP, never both. The servos are rated 4.5 to 7.4 V (torque figures at 6 V); the TTLinker's datasheet asks for 6 to 9 V. |
 | Supply leads, switch | 0.5 mm² (20 AWG) or thicker, with a switch in the + lead to the TTLinker: the hard stop. |
@@ -336,7 +336,7 @@ read the servo settings (Servos page) and check the Mode column; if it stays, op
 
 Hold the arm in the standby pose for both, with gravity on at 1.00.
 
-1. **Reset.** Press the ESP32-PoE's reset button. The servos stay powered; the boot sends torque off before anything
+1. **Reset.** Press the board's reset button (RST1 on the ESP32-POE2). The servos stay powered; the boot sends torque off before anything
    else, so the arm must go limp within about half a second (you feel it drop into your hand). If it keeps pushing
    for longer, note how long.
 2. **Bus lost.** Pull the servo bus signal wire for about a second, then plug it back. With torque on the firmware faults to LIMP

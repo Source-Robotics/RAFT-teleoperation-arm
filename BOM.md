@@ -19,8 +19,8 @@ Everything needed to build **one** RAFT arm. How it goes together: [`Assembly ma
 
 | Diameter / Type | Length | Quantity | Description | Link |
 |-----------------|--------|----------|-------------|------|
-| M2 | 4 or 5 mm | 36 | Printed parts to the servo horns (4 per horn, 7 horns = 28) and the ESP32-PoE to the Base's three posts (3): 31 used, plus 5 spare | |
-| M3 | 8 mm | 15 | The lids (2 each on the Base, Shoulder and Elbow lids) and the 4 joint stops: a printed part stops against the screw at the joint's limit. 10 used, plus 5 spare | |
+| M2 | 4 or 5 mm | 33 | Printed parts to the servo horns (4 per horn, 7 horns): 28 used, plus 5 spare | |
+| M3 | 8 mm | 25 | The ESP32-POE2 under the Base (4), the Housing under the Base (4), the lids (4 on the Base lid, 2 each on the Shoulder and Elbow lids) and the 4 joint stops: a printed part stops against the screw at the joint's limit. 20 used, plus 5 spare | |
 | Servo screws | | come with the servos | Servo bodies into the printed parts, and each horn onto its servo | |
 
 ---
@@ -29,7 +29,7 @@ Everything needed to build **one** RAFT arm. How it goes together: [`Assembly ma
 
 | Type | Quantity | Description | Link | Reference Image |
 |------|----------|-------------|------|-----------------|
-| ESP32-POE2 | 1 | Motor controller, and the servos' power from its PoE supply (+5VP: 5 V, 1.5 A; see the budget in [bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)). WROVER-E module: flash the `main_poe2` build. Not isolated: never connect USB while it runs on PoE. (The first arm has the ESP32-PoE, WROOM-32: the `main` build) | [Link](https://www.olimex.com/Products/IoT/ESP32/ESP32-POE2/open-source-hardware) |  |
+| ESP32-POE2 | 1 | Motor controller, and the servos' power from its PoE supply (+5VP: 5 V, 1.5 A; see the budget in [bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)). WROVER-E module: flash the `main_poe2` build. Not isolated: never connect USB while it runs on PoE. User manual: [`datasheets/ESP32-POE2-user-manual.pdf`](datasheets/ESP32-POE2-user-manual.pdf). (The first arm has the ESP32-PoE, WROOM-32: the `main` build) | [Link](https://www.olimex.com/Products/IoT/ESP32/ESP32-POE2/open-source-hardware) | [Link](BOM%20reference%20images/ESP32-POE2.jpg) |
 | TTLinker mini | 1 | Feetech FE-TTLinker-Mini, the half-duplex bus adapter for the servos (74HC126, 5 V logic). Datasheet: [`datasheets/TTLINKER.pdf`](datasheets/TTLINKER.pdf) | [Link](https://www.aliexpress.com/item/1005011897724178.html) | [Link](BOM%20reference%20images/TTLinker_mini.jpg) |
 | Bench supply 5–7 V | 1 | For the bench on USB, where +5VP is off: setting servo IDs, flashing with the servos on. Any DC adapter of 1.5 A or more, 6 V is best; floating output (not earthed). A bench supply with a current limit works too. Never on TTLinker VIN together with +5VP |  | [Link](BOM%20reference%20images/bench_power_supply.jpg) |
 | Supply leads, switch | 1 | 0.5 mm² (20 AWG) or thicker; the switch in the + lead to TTLinker VIN (from +5VP, or the bench supply) is the hard stop |  | [Link](BOM%20reference%20images/toggle_switch.jpg) |

@@ -1,4 +1,4 @@
-// Network services on the ESP32-PoE's Ethernet. Everything here runs in the network task.
+// Network services on the Olimex ESP32-POE2's (or ESP32-PoE's) Ethernet. Everything here runs in the network task.
 //   Ethernet    DHCP, hostname raft-leader
 //   mDNS        raft-leader.local, service _raft._tcp on the command port
 //   OTA         ArduinoOTA (pio run -e main -t upload --upload-port raft-leader.local); torque goes off first
@@ -27,6 +27,7 @@ struct Callbacks {
 };
 
 void begin(const char* hostname, const Callbacks& cb);   // starts Ethernet; services start once it has an address
+const char* board();         // "ESP32-POE2" or "ESP32-PoE": the Olimex board the Ethernet was set up for
 void poll(uint32_t nowMs);                                // network task, every 1-2 ms
 bool up();
 const char* ip();

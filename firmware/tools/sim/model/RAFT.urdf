@@ -22,9 +22,9 @@
   </link>
   <link name="link1">
     <inertial>
-      <origin xyz="0.00683 -0.0001 0.04872" rpy="0 0 0"/>
-      <mass value="0.04314"/>
-      <inertia ixx="4.90853e-06" ixy="7.971e-08" ixz="1.499e-07" iyy="8.81203e-06" iyz="1.294e-08" izz="8.88116e-06"/>
+      <origin xyz="0.00736733805702 -0.0023029103428 0.0480365970816" rpy="0 0 0"/>
+      <mass value="0.0473"/>
+      <inertia ixx="7.77071e-06" ixy="9.40553e-07" ixz="2.28114e-07" iyy="9.55292e-06" iyz="-5.45074e-08" izz="1.17992e-05"/>
     </inertial>
     <visual>
       <origin xyz="0.013 0 0.05122" rpy="-1.57079632679 0 0"/>
@@ -45,9 +45,9 @@
   </joint>
   <link name="link2">
     <inertial>
-      <origin xyz="0 -0.05 -0.02315" rpy="0 0 0"/>
-      <mass value="0.0182"/>
-      <inertia ixx="2.3591e-05" ixy="0" ixz="0" iyy="7.8223e-07" iyz="0" izz="2.40451e-05"/>
+      <origin xyz="-6.23616621103e-11 -0.0500982759124 -0.0233640691542" rpy="0 0 0"/>
+      <mass value="0.01883"/>
+      <inertia ixx="2.46177e-05" ixy="1.09688e-13" ixz="-1.22912e-14" iyy="8.09549e-07" iyz="5.9477e-09" izz="2.50492e-05"/>
     </inertial>
     <visual>
       <origin xyz="0 -0.1 0" rpy="3.14159265359 0 -1.57079632679"/>

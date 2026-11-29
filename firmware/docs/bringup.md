@@ -24,7 +24,7 @@ At the bench the ESP32 has both cables plugged in, and each does its own job:
 
 | Cable | Goes to | Used for |
 |---|---|---|
-| Micro-USB | the PC | Power for the ESP32. Flashing (`pio run ... -t upload`) and the serial console (`pio device monitor`). The `set_id` tool (step 3) works only here. Every command typed in this guide (`status`, `quiet`, `servo_info`, `mode limp`, the JSON commands) goes into the serial monitor. |
+| USB (USB-C on the ESP32-POE2) | the PC | Power for the ESP32. Flashing (`pio run ... -t upload`) and the serial console (`pio device monitor`). The `set_id` tool (step 3) works only here. Every command typed in this guide (`status`, `quiet`, `servo_info`, `mode limp`, the JSON commands) goes into the serial monitor. |
 | Ethernet | the router, same network as the PC, a port **without** PoE | The web UI from step 6 on, and TCP port 5000. The web UI's Console (under the 3D view) takes the same commands as the serial monitor. |
 
 Without a network, everything up to step 5 and every console command still works over USB; only the web UI needs
@@ -35,13 +35,13 @@ Both at once is safe only because the Ethernet port gives no power: never USB to
 
 ## 0. Safety rules
 
-- **The hard stop.** The servo supply switch is the only hard stop: keep it within reach. The arm has no buttons;
+- **The hard stop.** The switch in the servo power lead is the only hard stop: keep it within reach. The arm has no buttons;
   in software, the LIMP button or Esc in the web UI and `mode limp` on the console switch torque off (and end
   teleoperation). With PAR6 coupled, PAR6's own E-stop stops the follower.
-- **Never USB and PoE together.** The ESP32-PoE (the version without -ISO) is not isolated: never connect USB while
-  it is powered over Ethernet. Olimex: "not safe and should be avoided at all costs". At the bench, power it from
-  USB and plug the network cable into a port without PoE (or switch PoE off for that port). Check the board's name:
-  ESP32-PoE-ISO is the isolated one.
+- **Never USB and PoE together.** The ESP32-POE2, like the ESP32-PoE without -ISO, is not isolated: never connect USB
+  while it is powered over Ethernet. Olimex: "when you program the board via the USB connector the Ethernet cable
+  should be disconnected (if you have power over the Ethernet enabled)". At the bench, power it from USB and plug the
+  network cable into a port without PoE (or switch PoE off for that port).
 - **Hold the arm when torque changes.** Support the arm whenever torque goes on or off: LIMP and every fault drop it
   at once.
 - **Clamp it down.** Clamp the base plate to the table, with cable slack for J1 and the wrist.
@@ -54,12 +54,12 @@ Both at once is safe only because the Ethernet port gives no power: never USB to
 
 | Item | Notes |
 |---|---|
-| Olimex ESP32-PoE | Check that the metal can says ESP32-WROOM-32: the firmware's Ethernet setup assumes it (the WROVER version moves the Ethernet clock to GPIO0). |
-| TTLinker mini | Half-duplex bus adapter (74HC126), `datasheets/TTLINKER.pdf`. Its logic runs at 5 V: see 2.1. |
-| 6 V servo supply | Any DC adapter of 1.5 A or more with a floating output, 6 V best (5 to 7 V works); 2 to 3 A leaves headroom. A bench supply with a current limit is fine too. The servos are rated 4.5 to 7.4 V (torque figures at 6 V); the TTLinker's datasheet asks for 6 V or more for its 5 V regulator. |
-| Supply leads | 0.5 mm² (20 AWG) or thicker, with a switch in the + lead if the supply has none. |
-| Micro-USB cable | Power and serial console for the ESP32: flashing, the `set_id` tool, console commands. |
-| Ethernet cable, router or switch with DHCP | Same network as the PC. At the bench, a port without PoE. |
+| Olimex ESP32-POE2 | WROVER-E module, which keeps GPIO16/17 for its PSRAM and clocks the Ethernet from GPIO0: flash the `main_poe2` build (step 4). The first arm's ESP32-PoE (WROOM-32, clock on GPIO17) takes the `main` build. User manual: Olimex's [ESP32-POE2 repository](https://github.com/OLIMEX/ESP32-POE2), `DOCUMENTS`. |
+| TTLinker mini | Half-duplex bus adapter (74HC126), `datasheets/TTLINKER.pdf`. Its logic runs from its own 5 V regulator: see 2.1. |
+| Servo power | Running: the ESP32-POE2's +5VP (5 V, 1.5 A from PoE, EXT1 pin 3), see 2.2 and the budget in 2.6. At the bench on USB (servo IDs, flashing with the servos on): a separate 5 to 7 V supply of 1.5 A or more with a floating output, instead of +5VP, never both. The servos are rated 4.5 to 7.4 V (torque figures at 6 V); the TTLinker's datasheet asks for 6 to 9 V. |
+| Supply leads, switch | 0.5 mm² (20 AWG) or thicker, with a switch in the + lead to the TTLinker: the hard stop. |
+| USB-C cable | Power and serial console for the ESP32: flashing, the `set_id` tool, console commands. |
+| Ethernet cable, router or switch with DHCP | Same network as the PC. At the bench, a port without PoE. Running: a PoE+ port (IEEE 802.3at): the ESP32-POE2 is a class 4 device and gets its full 25 W only there (802.3af: 12.95 W). |
 | Multimeter | For the checks in 2.5. |
 | Jumper wires | Female to female, for the header pins. |
 
@@ -67,11 +67,14 @@ Both at once is safe only because the Ethernet port gives no power: never USB to
 
 ### 2.1 Signal levels
 
-The TTLinker's logic runs at 5 V, the ESP32's at 3.3 V. Both signal lines are plain wires.
+The TTLinker's logic runs from its own 5 V regulator, the ESP32's at 3.3 V. Both signal lines are plain wires. On
++5VP the TTLinker gets 5 V instead of the 6 to 9 V its datasheet asks for, so its regulator drops out and the logic
+runs a little under 5 V: the 74HC126 works from 2 to 6 V, so the bus still works, but check it with the scan in
+step 3.
 
-- **TTLinker to ESP32 (RX0 to GPIO33).** The TTLinker drives this line to 5 V, above the ESP32's 3.3 V rating
-  (3.6 V at most). The first arm runs it this way. For margin, a divider brings it to 3.3 V: 1 kOhm from RX0 to
-  GPIO33 and 2 kOhm from GPIO33 to GND.
+- **TTLinker to ESP32 (RX0 to GPIO33).** The TTLinker drives this line to its logic level, near 5 V, above the
+  ESP32's 3.3 V rating (3.6 V at most). The first arm runs it this way. For margin, a divider brings it to 3.3 V:
+  1 kOhm from RX0 to GPIO33 and 2 kOhm from GPIO33 to GND.
 - **ESP32 to TTLinker (GPIO32 to TX1).** 3.3 V into a 5 V 74HC chip is at the edge of what it reads as high: it
   usually works, but is not guaranteed. The scan in step 3 tells: every servo should answer 5 of 5 pings. If they
   do not, add a 74AHCT125 buffer (TTL-level input) powered from the TTLinker's 5 V pin, or use a level shifter
@@ -81,34 +84,39 @@ The servos themselves accept 2 to 5 V signals (HLS3606 datasheet), so only the a
 
 ### 2.2 Diagram
 
-```
-  6.0 V supply (+) --[switch]-----------------------> TTLinker VIN
-  6.0 V supply (-) ---------------------------------> TTLinker GND <------ ESP32-PoE GND   (left header, pin 3)
+Everything goes to the ESP32-POE2's 26-pin EXT1 header (Olimex user manual rev 2.7, page 15).
 
-  ESP32-PoE GPIO32 (right header) ------------------> TTLinker TX1        (ESP32 transmits)
-  TTLinker RX0 -------------------------------------> ESP32-PoE GPIO33    (right header, ESP32 receives)
+```
+  Running, on PoE:
+  EXT1 pin 3  (+5VP: 5 V, 1.5 A from PoE) --[switch]--> TTLinker VIN
+  EXT1 pin 2  (GND) -----------------------------------> TTLinker GND
+  EXT1 pin 20 (GPIO32) --------------------------------> TTLinker TX1        (ESP32 transmits)
+  TTLinker RX0 ----------------------------------------> EXT1 pin 18 (GPIO33) (ESP32 receives)
 
   TTLinker servo port (S V G) ---> J1 ---> J2 ---> ... ---> J7 (trigger)     all 7 on one bus
   TTLinker 5V pin: NOT connected (it is 150 mA at most, and the ESP32 has its own supply)
+  ESP32-POE2 Ethernet ---> a PoE+ (802.3at) port; USB unplugged
 
-  ESP32-PoE micro-USB ---> PC (power + serial console)
-  ESP32-PoE Ethernet  ---> router or switch, port WITHOUT PoE
+  At the bench, on USB (no PoE, so +5VP is dead):
+  5 to 7 V supply (+) --[switch]--> TTLinker VIN      instead of +5VP: unplug the +5VP lead, never both
+  5 to 7 V supply (-) ------------> TTLinker GND      (still joined to EXT1 pin 2)
+  ESP32-POE2 USB-C ---> PC (power + serial console);  Ethernet ---> a port WITHOUT PoE
 ```
 
 ### 2.3 Connections
 
 | From | To | Notes |
 |---|---|---|
-| Supply + (through the switch) | TTLinker VIN | 6 V (5 to 7 V works). The servos get their power through the TTLinker's servo ports. |
-| Supply - | TTLinker GND | |
-| TTLinker GND | ESP32-PoE GND, left header pin 3 | Common ground: without it nothing works. |
-| ESP32-PoE GPIO32, right header | TTLinker TX1 | The TTLinker's pins are named after the Arduino pins they go to: TX1 takes the controller's TX. |
-| TTLinker RX0 | ESP32-PoE GPIO33, right header | A plain wire. It carries 5 V: see 2.1. |
-| TTLinker servo port | J1 servo, then the chain to J7 | Servo cable (5264-3P): pin 1 GND, 2 Vcc, 3 signal. Plug and unplug servos only with the supply off. |
-| ESP32-PoE micro-USB | PC | |
-| ESP32-PoE Ethernet | network port without PoE | |
+| EXT1 pin 3 (+5VP), through the switch | TTLinker VIN | 5 V, 1.5 A from the PoE supply (only on PoE). The servos get their power through the TTLinker's servo ports. At the bench: the separate supply's + instead. |
+| EXT1 pin 2 (GND) | TTLinker GND | Common ground: without it nothing works. Pins 4, 6 and 8 are GND too. |
+| EXT1 pin 20 (GPIO32) | TTLinker TX1 | The TTLinker's pins are named after the Arduino pins they go to: TX1 takes the controller's TX. |
+| TTLinker RX0 | EXT1 pin 18 (GPIO33) | A plain wire, near 5 V: see 2.1. On the ESP32-POE2, GPIO33 is also on EXT1 pin 22 and UEXT pin 5 (it replaces GPIO16 there): connect nothing else to those. |
+| TTLinker servo port | J1 servo, then the chain to J7 | Servo cable (5264-3P): pin 1 GND, 2 Vcc, 3 signal. Plug and unplug servos only with the power off. |
+| ESP32-POE2 Ethernet | PoE+ port (running), port without PoE (bench) | |
+| ESP32-POE2 USB-C | PC, at the bench only | Never together with PoE. |
 
-The firmware uses UART2 on GPIO33 (RX) and GPIO32 (TX) at 1 Mbit/s (`main.cpp`, `src/tools/set_id/main.cpp`).
+The firmware uses UART2 on GPIO33 (RX) and GPIO32 (TX) at 1 Mbit/s (`main.cpp`, `src/tools/set_id/main.cpp`), the
+same pins as on the first arm's ESP32-PoE (whose right header carries them, with GND on its left header, pin 3).
 
 ### 2.4 No buttons
 
@@ -118,10 +126,33 @@ the Teleop page is the clutch, and **Resume** reclaims PAR6 after an outage.
 
 ### 2.5 Checks before the first power-up
 
-1. **Supply.** Set it to 6.0 V and the current limit to 2 A, with the output off. Nothing is connected yet.
-2. **No short.** With everything wired and the supply off, measure between Vcc and GND at a servo connector: no
+1. **Supply.** The bench supply: set it to 6.0 V and the current limit to 2 A, with the output off. Nothing is
+   connected yet.
+2. **No short.** With everything wired and the power off, measure between Vcc and GND at a servo connector: no
    short (more than a few hundred ohms).
-3. **Ground.** Beep through from the supply's minus to the TTLinker GND and to the ESP32's GND pin.
+3. **Ground.** Beep through from the TTLinker GND to EXT1 pin 2 (and to the bench supply's minus when it is used).
+4. **One source.** +5VP and the bench supply never both on TTLinker VIN.
+
+### 2.6 Power budget on +5VP
+
++5VP gives 1.5 A (Olimex: 25 W in all for external circuits, with 12 V or 24 V on VPP and 1 A at 3.3 V). What the
+seven servos draw to hold the arm against gravity, from the model (`raft_sim`'s arm, measured Kt on J2 and J3,
+friction compensation for holding at its default 0.3):
+
+| Pose | Without the J2 spring | With the Z-078I spring |
+|---|---|---|
+| standby | 1.16 A | 1.16 A |
+| handle in front | 1.43 A | 1.19 A |
+| reach forward | 1.68 A | 1.19 A |
+| stretched | 1.90 A | 1.20 A |
+| anywhere in the range, worst | 1.93 A | 1.24 A |
+
+Moves and Hold run the servos' own position mode at full current, which takes more while the arm is pushed. So on
++5VP: fit the J2 spring (`docs/spring_mount.md`), and expect the supply to sag when a fast move or a push asks for
+more. If +5VP sags, the servos can brown out and drop off the bus: the firmware rides through short dropouts and
+goes limp after 200 ms without them. With more margin: take VPP (EXT1 pin 1; the 24V_E1 jumper set for 12 V, 1.5 A,
+Olimex user manual page 16) through a buck converter set to 6.0 V and rated 3 A or more, into TTLinker VIN instead.
+That is in the TTLinker's 6 to 9 V range and at the servos' rated 6 V, and leaves about 2.7 A.
 
 ## 3. Check the servo IDs
 
@@ -178,12 +209,13 @@ is "unreliable": the GPIO32 note in 2.1.
 
 ```
 cd firmware
-pio run -e main -t upload
+pio run -e main_poe2 -t upload        # ESP32-POE2; the first arm's ESP32-PoE: -e main
 pio device monitor -b 115200
 ```
 
-Over USB, as in step 3. Switch the servo supply on before the ESP32 starts, or press the ESP32's reset button after
-switching it on (the firmware waits 10 s for all servos, then halts). You should see, in this order:
+Over USB, as in step 3, with the bench supply on TTLinker VIN. Switch it on before the ESP32 starts, or press the
+ESP32's reset button after switching it on (the firmware waits 10 s for all servos, then halts). The boot log says
+which board the Ethernet was set up for ("Ethernet set up for the Olimex ESP32-POE2"). You should see, in this order:
 
 ```
 === RAFT leader arm booting ===
@@ -206,7 +238,7 @@ stage 15.
 **More than one arm on the network.** Every arm starts as raft-leader.local, so name each one: Settings, This
 arm (or `set_name` on the console), then Save and a restart. An arm named `left` answers at raft-left.local and shows
 its name in the header and the browser tab. Each arm serves its own page: open one tab per arm. For a network update,
-pass that arm's address: `pio run -e main_ota -t upload --upload-port raft-left.local`.
+pass that arm's address: `pio run -e main_poe2_ota -t upload --upload-port raft-left.local` (`main_ota` for an ESP32-PoE).
 
 ## 5. Check the bus timing
 
@@ -346,14 +378,15 @@ The ordered springs (AliExpress, 0.8 x 6 mm, 35 mm main, 40 mm spare; 0.8 x 7 x 
 ## 14. Running on its own (PoE)
 
 Once the arm is calibrated and saved, it needs no PC:
-1. **Power down.** Servo supply off, USB **unplugged**.
-2. **PoE.** Network cable into a PoE port (802.3af).
-3. **Servo supply on.** The ESP32 boots, finds the servos and comes up limp. Use the web UI or TCP port 5000; the
+1. **Power down.** Servo switch off, USB **unplugged**, the bench supply disconnected.
+2. **Servo power from the board.** +5VP (EXT1 pin 3) through the switch to TTLinker VIN (2.2, budget in 2.6).
+3. **PoE.** Network cable into a PoE+ port (802.3at; the ESP32-POE2 needs class 4 for its 25 W).
+4. **Servo switch on.** The ESP32 boots, finds the servos and comes up limp. Use the web UI or TCP port 5000; the
    serial console is gone with the USB.
 
-With the board on PoE, its ground is not isolated from the PoE side: the servo supply's output must be floating
-(not connected to mains earth). A bench supply's output usually is; check the adapter if you use one. Never plug
-USB in while PoE powers the board. Firmware updates over the network (OTA) work in this setup.
+With the board on PoE, its ground is not isolated from the PoE side: anything else wired to it must have a floating
+output (not connected to mains earth). Never plug USB in while PoE powers the board. Firmware updates over the
+network (OTA, `main_poe2_ota`) work in this setup.
 
 ## 15. The PAR6 link, in three stages
 

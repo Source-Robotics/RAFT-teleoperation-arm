@@ -4,6 +4,7 @@
 #include <ArduinoOTA.h>
 #include <ESPmDNS.h>
 #include <ETH.h>
+#include <esp32-hal-psram.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <lwip/sockets.h>
@@ -17,6 +18,7 @@ namespace net {
 namespace {
 
 Callbacks g_cb = {};
+const char* g_board = "?";
 char g_hostname[32] = "raft-leader";
 volatile bool g_up = false;
 bool g_started = false;
@@ -170,6 +172,24 @@ void stream(uint32_t nowMs)
     }
 }
 
+// Which Olimex board. The ESP32-PoE (WROOM-32, the first arm) clocks the LAN8720 from GPIO17. The ESP32-POE2 (WROVER-E,
+// the board since 2026-11) has its PSRAM on GPIO16/17 and clocks the PHY from GPIO0 instead (Olimex ESP32-POE2 user
+// manual rev 2.7, pages 9 and 20); PHY address 0, power GPIO12, MDC 23 and MDIO 18 are the same on both. The POE2
+// build (env main_poe2, RAFT_BOARD_POE2) looks for the WROVER's PSRAM, so it brings the network up on either board;
+// the ESP32-PoE build (env main) keeps that board's defaults, unchanged.
+const char* startEthernet()
+{
+#if defined(RAFT_BOARD_POE2)
+    if (psramInit()) {
+        ETH.begin(0, 12, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO0_OUT);
+        return "ESP32-POE2";
+    }
+    // no PSRAM: a WROOM module, so an ESP32-PoE (the Arduino core frees GPIO16/17 again after the failed probe)
+#endif
+    ETH.begin();                                    // ESP32-PoE: LAN8720, power GPIO12, clock GPIO17 out
+    return "ESP32-PoE";
+}
+
 }  // namespace
 
 void begin(const char* hostname, const Callbacks& cb)
@@ -177,8 +197,10 @@ void begin(const char* hostname, const Callbacks& cb)
     g_cb = cb;
     strncpy(g_hostname, hostname, sizeof(g_hostname) - 1);
     WiFi.onEvent(onEvent);
-    ETH.begin();                                    // board defaults: LAN8720, power GPIO12, clock GPIO17 out
+    g_board = startEthernet();
 }
+
+const char* board() { return g_board; }
 
 void poll(uint32_t nowMs)
 {

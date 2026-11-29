@@ -1,6 +1,6 @@
 # RAFT firmware
 
-Everything RAFT runs, on an Olimex ESP32-PoE (Arduino core 2.0.17 via PlatformIO, platform pinned in
+Everything RAFT runs, on an Olimex ESP32-POE2 (or the first arm's ESP32-PoE; Arduino core 2.0.17 via PlatformIO, platform pinned in
 `platformio.ini`): the servo bus, gravity compensation and the controller, calibration, settings in flash, the web UI,
 the commands on TCP port 5000, the leader frame stream and the PAR6 link. No PC is needed at runtime.
 
@@ -13,18 +13,19 @@ mechanical stops and the first torque, one checked step at a time.
 
 | | |
 |---|---|
-| `pio run -e main -t upload` | Build and flash over USB |
-| `pio run -e main_ota -t upload` | Over the network, for the board on PoE (`upload_port` in `platformio.ini` is raft-leader.local; a named arm is raft-*name*.local, or give `--upload-port <the arm's address>`). The firmware switches torque off first, so park the arm. |
+| `pio run -e main_poe2 -t upload` | Build and flash over USB, for the ESP32-POE2 (its Ethernet clock is on GPIO0; this build also runs on an ESP32-PoE, which it tells by the missing PSRAM) |
+| `pio run -e main -t upload` | The same for the first arm's ESP32-PoE only (Ethernet clock on GPIO17) |
+| `pio run -e main_poe2_ota -t upload` | Over the network, for the board on PoE (`main_ota` for an ESP32-PoE) (`upload_port` in `platformio.ini` is raft-leader.local; a named arm is raft-*name*.local, or give `--upload-port <the arm's address>`). The firmware switches torque off first, so park the arm. |
 | `pio device monitor -b 115200` | Serial console (USB only) |
 | `pio run -e set_id -t upload` | The servo ID tool: scan the bus, renumber servos, bus timing, a current test |
 
-The ESP32-PoE is not isolated: never connect USB while it runs on PoE.
+The ESP32-POE2 (like the ESP32-PoE) is not isolated: never connect USB while it runs on PoE.
 
 Network updates on Windows: the arm answers the upload tool by connecting back to the PC, so the firewall must let
-PlatformIO's Python receive connections. If `main_ota` stops at "Sending invitation" / "No response from device",
+PlatformIO's Python receive connections. If `main_poe2_ota` stops at "Sending invitation" / "No response from device",
 allow `~/.platformio/penv/Scripts/python.exe`, or run the tool with PlatformIO's base Python:
 `~/.platformio/python3/python.exe ~/.platformio/packages/framework-arduinoespressif32/tools/espota.py -i <the arm's address>
--p 3232 -f .pio/build/main_ota/firmware.bin -r`.
+-p 3232 -f .pio/build/main_poe2_ota/firmware.bin -r`.
 
 The web page (`web/index.html`) is embedded into the firmware at build time (`tools/pio_build_web.py`). Open
 `http://<the arm's address>/` once it is on the network.

@@ -2,7 +2,7 @@
 #include <ETH.h>
 
 // ============================================
-// Ethernet Test - ESP32-PoE Ethernet check
+// Ethernet Test - ESP32-POE2 / ESP32-PoE Ethernet check
 // ============================================
 
 static bool eth_connected = false;
@@ -47,7 +47,14 @@ void setup()
   Serial.println("=== Ethernet Test Started ===");
 
   WiFi.onEvent(WiFiEvent);
-  ETH.begin();
+  // ESP32-POE2 (WROVER-E, PSRAM on GPIO16/17): the PHY clock comes from GPIO0; ESP32-PoE (WROOM): from GPIO17
+  if (psramInit()) {
+    Serial.println("Olimex ESP32-POE2 (PSRAM found): Ethernet clock on GPIO0");
+    ETH.begin(0, 12, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO0_OUT);
+  } else {
+    Serial.println("Olimex ESP32-PoE (no PSRAM): Ethernet clock on GPIO17");
+    ETH.begin();
+  }
 
   Serial.println("Waiting for Ethernet connection...");
 }

@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="RAFTupDATED">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="-0.012995563346155 0.00106010514691625 -0.00958951948022038"
+        rpy="0 0 0" />
+      <mass
+        value="0.216901370406446" />
+      <inertia
+        ixx="0.000230940047358037"
+        ixy="-5.3257660475739E-07"
+        ixz="-2.41759251804373E-06"
+        iyy="0.000168723151857659"
+        iyz="4.42797430604312E-07"
+        izz="0.000348391344360682" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.796078431372549 0.796078431372549 0.796078431372549 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="link1">
+    <inertial>
+      <origin
+        xyz="-0.00578023643681655 0.00437865410432109 -0.00225958073154611"
+        rpy="0 0 0" />
+      <mass
+        value="0.0351701764324717" />
+      <inertia
+        ixx="5.28628613933046E-06"
+        ixy="-1.08794087378114E-06"
+        ixz="1.00730698397384E-06"
+        iyy="9.6441961104927E-06"
+        iyz="8.0367479041447E-09"
+        izz="7.27586093611314E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.796078431372549 0.796078431372549 0.796078431372549 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="joint1"
+    type="fixed">
+    <origin
+      xyz="0.013 0 0.0512186677958868"
+      rpy="-1.5707963267949 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="link1" />
+    <axis
+      xyz="0 0 0" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="link2">
+    <inertial>
+      <origin
+        xyz="-0.0499083299303478 5.55874860030947E-11 0.0233389311959189"
+        rpy="0 0 0" />
+      <mass
+        value="0.0211247193813184" />
+      <inertia
+        ixx="8.7608977486515E-07"
+        ixy="1.09680505712112E-13"
+        ixz="7.90760290429156E-09"
+        iyy="2.22100511682708E-05"
+        iyz="-1.23207612567191E-14"
+        izz="2.27994092356005E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="joint2"
+    type="continuous">
+    <origin
+      xyz="0 -0.1 0"
+      rpy="3.14159265358979 0 -1.5707963267949" />
+    <parent
+      link="link1" />
+    <child
+      link="link2" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="link3">
+    <inertial>
+      <origin
+        xyz="0.00744479600635528 0.00126986944478532 0.00940602298821207"
+        rpy="0 0 0" />
+      <mass
+        value="0.0543264479089464" />
+      <inertia
+        ixx="1.11065999288952E-05"
+        ixy="3.39820673025494E-07"
+        ixz="-6.0331804036112E-09"
+        iyy="7.97313653158412E-06"
+        iyz="-8.72362657628623E-08"
+        izz="7.52160276774305E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.796078431372549 0.796078431372549 0.796078431372549 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="joint3"
+    type="fixed">
+    <origin
+      xyz="0.02416 0 0"
+      rpy="1.5707963267949 0 3.14159265358979" />
+    <parent
+      link="link2" />
+    <child
+      link="link3" />
+    <axis
+      xyz="0 0 0" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="link4">
+    <inertial>
+      <origin
+        xyz="-2.43592137949555E-05 -0.034541475342516 0.017278707980366"
+        rpy="0 0 0" />
+      <mass
+        value="0.0349738239855478" />
+      <inertia
+        ixx="2.43845492565719E-05"
+        ixy="-3.30231758743726E-08"
+        ixz="-1.1890517109206E-08"
+        iyy="6.58547987554483E-06"
+        iyz="-8.22061267824683E-06"
+        izz="2.01706212136312E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.796078431372549 0.796078431372549 0.796078431372549 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="joint4"
+    type="fixed">
+    <origin
+      xyz="0 0 -0.0979159999999999"
+      rpy="-1.5707963267949 0 0" />
+    <parent
+      link="link3" />
+    <child
+      link="link4" />
+    <axis
+      xyz="0 0 0" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="link5">
+    <inertial>
+      <origin
+        xyz="0.00424510983232915 -0.000519563432249716 0.000470668223265872"
+        rpy="0 0 0" />
+      <mass
+        value="0.0212199787847626" />
+      <inertia
+        ixx="1.69126476553841E-06"
+        ixy="7.82159456339484E-08"
+        ixz="-2.71024454524232E-08"
+        iyy="3.13642471670529E-06"
+        iyz="-6.66180241165557E-08"
+        izz="3.3413070470001E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.796078431372549 0.796078431372549 0.796078431372549 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="joint5"
+    type="fixed">
+    <origin
+      xyz="0 0 0"
+      rpy="1.5707963267949 0 0" />
+    <parent
+      link="link4" />
+    <child
+      link="link5" />
+    <axis
+      xyz="0 0 0" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="link6">
+    <inertial>
+      <origin
+        xyz="-0.000776810742778744 0.0387314782471301 -0.0279421418675981"
+        rpy="0 0 0" />
+      <mass
+        value="0.0539299859490687" />
+      <inertia
+        ixx="6.66830837851303E-05"
+        ixy="-5.79309155457589E-07"
+        ixz="-3.65353204358348E-07"
+        iyy="1.68515745879445E-05"
+        iyz="-2.4736774189889E-05"
+        izz="5.32955110506271E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="joint6"
+    type="revolute">
+    <origin
+      xyz="0 0 -0.078277"
+      rpy="-3.14159265358979 0 -3.14159265358979" />
+    <parent
+      link="link5" />
+    <child
+      link="link6" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="gripper_trigger">
+    <inertial>
+      <origin
+        xyz="-0.0133798160005214 0.0161576853842122 0.0122390807038656"
+        rpy="0 0 0" />
+      <mass
+        value="0.0153979587224744" />
+      <inertia
+        ixx="5.1354373298923E-06"
+        ixy="1.26166535111032E-06"
+        ixz="-1.45136866806606E-06"
+        iyy="4.65658625793886E-06"
+        iyz="1.75269662259932E-06"
+        izz="4.52926670189668E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/gripper_trigger.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://RAFTupDATED/meshes/gripper_trigger.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="gripper_trigger_joint"
+    type="revolute">
+    <origin
+      xyz="0 -0.011290000000002 -0.0425670000000001"
+      rpy="1.5707963267949 0 -1.5707963267949" />
+    <parent
+      link="link6" />
+    <child
+      link="gripper_trigger" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="0"
+      upper="0"
+      effort="0"
+      velocity="0" />
+  </joint>
+</robot>

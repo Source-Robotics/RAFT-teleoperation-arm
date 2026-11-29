@@ -156,17 +156,18 @@ catching a cable.
 
 ## Wiring
 
-The ESP32-PoE sits on its three posts on the base plate (step 9). The full wiring, with
-the checks before the first power-up, is in [bring-up step 2](../firmware/docs/bringup.md#2-wiring). In short:
+The ESP32-POE2 powers the servos from its PoE supply, all on its 26-pin EXT1 header. The full wiring, the bench
+variant on USB and the power budget are in [bring-up step 2](../firmware/docs/bringup.md#2-wiring). In short:
 
 ```
-  6.0 V supply (+) --[switch]--> TTLinker VIN          6.0 V supply (-) --> TTLinker GND --> ESP32-PoE GND
-  ESP32-PoE GPIO32 ------------> TTLinker TX1
-  TTLinker RX0 ----------------> ESP32-PoE GPIO33
+  EXT1 pin 3  (+5VP, 5 V 1.5 A from PoE) --[switch]--> TTLinker VIN
+  EXT1 pin 2  (GND) ---------------------------------> TTLinker GND
+  EXT1 pin 20 (GPIO32) ------------------------------> TTLinker TX1
+  TTLinker RX0 --------------------------------------> EXT1 pin 18 (GPIO33)
   TTLinker servo port ---> J1 ---> J2 ---> J3 ---> J4 ---> J5 ---> J6 ---> J7 (trigger)
 ```
 
-- **Supply off.** Plug and unplug servo cables only with the servo supply off.
+- **Power off.** Plug and unplug servo cables only with the servo switch off.
 - **Servo plug.** 5264 3-pin: pin 1 GND, pin 2 Vcc, pin 3 signal.
 - **Slack at every joint.** Leave enough cable at each joint that it does not pull when the joint turns from stop to
   stop.

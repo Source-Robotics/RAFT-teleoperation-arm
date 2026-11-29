@@ -7,12 +7,17 @@
   turns the trigger servo the other way round, uses the mirrored handle and trigger hinge in the gravity model and
   asks for the trigger's stop again; the 3D view draws them mirrored. Stored in a byte that was reserved before, so
   saved settings load as right-handed. Tested in the simulators, not yet on a left-hand arm.
-- **New base in the models.** The base's 3D model is the new one (2026-11-29): a housing under the old base plate
-  holds the ESP32-PoE, so the arm stands on a face 47 mm below the base frame. The arm's kinematics and its gravity
-  model are unchanged (J1 sits where it did); the base's mass properties come from the new SolidWorks export
-  (216.90 g, solid density). The simulators' floor, the web UI's floor and shadow, the URDF viewer and the README
-  pictures follow; robot_descriptions builds RAFT's packages from the same model. The assembly manual still shows
-  the old base.
+- **New base, shoulder and upper arm in the models** (SolidWorks export of 2026-11-29). A housing under the old
+  base plate holds the ESP32-POE2, so the arm stands on a face 47 mm below the base frame; the base's mass
+  properties are the export's (216.90 g, solid density). The shoulder (47.30 g) and the upper arm (18.83 g) take the
+  export's change on top of the PDF's figures; the kinematics are unchanged. The simulators' floor, the web UI's
+  floor and shadow, the URDF viewer and the README pictures follow; robot_descriptions builds RAFT's packages from
+  the same model. The assembly manual's base steps (9, 10) and the print files still show the old parts.
+- **Olimex ESP32-POE2.** The `main_poe2` build (and `main_poe2_ota`) sets the Ethernet up for the ESP32-POE2, whose
+  WROVER-E module keeps GPIO16/17 for its PSRAM and clocks the PHY from GPIO0; it tells the board by its PSRAM, so
+  it also runs on an ESP32-PoE. The `main` build stays as it was for the first arm's ESP32-PoE. The boot log and the
+  web UI's hello name the board. Wiring on the EXT1 header, with the servos powered from the board's +5VP (5 V,
+  1.5 A from PoE) and the power budget: bring-up step 2. Built, not yet run on an ESP32-POE2.
 
 ## 1.0.0 (2026-11-04)
 

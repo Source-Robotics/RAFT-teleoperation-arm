@@ -36,7 +36,7 @@ RAFT is a compact teleoperation arm designed to control [PAR6](https://github.co
 By size it is a scaled version of PAR6.
 
 Seven Feetech HLS3606 serial servos drive its six joints and the trigger, in current (torque) mode. An Olimex
-ESP32-PoE runs everything on board, with no PC in the loop:
+ESP32-POE2 runs everything on board, with no PC in the loop:
 - **Gravity compensation:** the arm floats in the hand, with friction compensation for the servos' gears and damping
   on the wrist.
 - **Calibration at the mechanical stops:** push each joint against its stop once; the zeros survive power-offs.
@@ -55,7 +55,7 @@ ESP32-PoE runs everything on board, with no PC in the loop:
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Photos/render_back_dark.png">
-  <img src="Photos/render_back_light.png" alt="RAFT from behind, reaching forward, with the ESP32-PoE on the base" width="49%">
+  <img src="Photos/render_back_light.png" alt="RAFT from behind, reaching forward, the ESP32-POE2's Ethernet jack at the back of the base" width="49%">
 </picture>
 </p>
 
@@ -80,7 +80,7 @@ top.
 | [`raft_description`](raft_description/) | the model guide: URDF and MuJoCo downloads, from [robot_descriptions](https://github.com/Source-Robotics/robot_descriptions) |
 | [`examples/`](examples/) | `gravity_comp.py`: the arm floating in MuJoCo |
 | [`tools/`](tools/) | `render_assembly.py` (the assembly pictures), `render_gallery.py` (the picture at the top and the gallery) |
-| [`datasheets/`](datasheets/) | ESP32-PoE, HLS3606, TTLinker |
+| [`datasheets/`](datasheets/) | ESP32-PoE (the first arm's board), HLS3606, TTLinker |
 
 ## ⚒️How to build ?
 
@@ -135,7 +135,7 @@ model.
 | Mass | 371 g in total, 284 g moving |
 | Actuators | 7 × Feetech HLS3606 (6 kg·cm stall at 6 V, 1:205, 12-bit absolute encoder), current mode |
 | Bus | one half-duplex serial bus at 1 Mbit/s |
-| Controller | Olimex ESP32-PoE: 250 Hz control loop, Ethernet with PoE, web UI, OTA updates |
+| Controller | Olimex ESP32-POE2: 250 Hz control loop, Ethernet with PoE, the servos powered from its PoE supply, web UI, OTA updates |
 | J2 counterbalance | optional zero-free-length cable spring |
 
 ## 🌐 More about our projects 

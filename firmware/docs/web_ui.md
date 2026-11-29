@@ -149,7 +149,7 @@ shows the stick arm, because a page opened from disk may not read `arm.bin`.
 | 40,000 | 26,994 | 113 kB | same |
 | 93,890 (the CAD's count) | 46,748 | 188 kB | same; the screws stay decimated |
 
-Measured with the base of 2026-11-29, whose housing holds the ESP32-PoE: the page puts its floor at the base's
+Measured with the base of 2026-11-29, whose housing holds the ESP32-POE2: the page puts its floor at the base's
 lowest point, 47 mm below the base frame.
 
 Decimation needs `pip install fast-simplification`. Its aggressiveness stays low (`--agg 2`): the fast default

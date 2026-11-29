@@ -4,7 +4,7 @@ at the top, RAFT_arm_img.png (the dark view with the handle held in front).
 
 The arm's meshes are split into printed parts, servos, horns and screws as in render_assembly.py, each with its own
 material in the colours of RAFT's palette in robot_descriptions (the raft_* keys), and posed with the simulators'
-model's keyframes. The base of 2026-11-29 holds the ESP32-PoE in its housing, so the board is in the model; the
+model's keyframes. The base of 2026-11-29 holds the ESP32-POE2 in its housing, so the board is in the model; the
 floor is the base's lowest point. (`--esp32` adds Olimex's board STEP on top of the old base, as in the assembly
 manual: ESP32-PoE_Rev_L.step or a GLB made from it, STEP needs cascadio.)
 
@@ -67,7 +67,7 @@ def pieces_with_links(esp32):
 
 
 def base_floor(pieces):
-    """the table: the base's lowest point (the base of 2026-11-29 holds the ESP32-PoE in a housing below its frame)"""
+    """the table: the base's lowest point (the base of 2026-11-29 holds the ESP32-POE2 in a housing below its frame)"""
     return min(0.0, min(float(p["mesh"].vertices[:, 2].min()) for p in pieces.values() if p["link"] == "base_link"))
 
 

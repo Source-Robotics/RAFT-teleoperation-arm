@@ -1,6 +1,6 @@
 # RAFT leader arm: command channel and leader stream
 
-Everything runs on the ESP32-PoE. A PC is only needed to send commands or to watch the stream, never to keep
+Everything runs on the ESP32 (an Olimex ESP32-POE2, or the first arm's ESP32-PoE). A PC is only needed to send commands or to watch the stream, never to keep
 the arm working. Source: `src/main/app.cpp` (commands), `src/main/net.cpp` (network), `src/main/leader_frame.h`
 (stream), `src/main/main.cpp` (serial console).
 

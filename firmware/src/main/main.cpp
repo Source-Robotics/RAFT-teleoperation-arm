@@ -1,4 +1,4 @@
-// RAFT leader arm firmware (Olimex ESP32-PoE, Arduino core 2.0.x). Everything runs here; no PC program is
+// RAFT leader arm firmware (Olimex ESP32-POE2 or ESP32-PoE, Arduino core 2.0.x; net.cpp sets the Ethernet up for either). Everything runs here; no PC program is
 // needed at runtime: all of it is C/C++ on the ESP32.
 //   core 1  control task, 250 Hz: collect the 7 servos' replies -> App::controlTick -> SyncWrite goals, next SyncRead
 //   core 0  network task: Ethernet services (net.cpp), web UI on port 80 (web_server.cpp), PAR6 link
@@ -45,7 +45,7 @@
 // Handle buttons, active low (pressed = LOW); -1 = not wired. This build has none: the web UI's Hold PAR6 is the
 // clutch and Resume reclaims after an outage. To add them later:
 //   enable (deadman): e.g. GPIO4 (UEXT pin 3) to GND, internal pull-up.
-//   clutch: BUT1 on the ESP32-PoE board is GPIO34 (input only, pull-up on the board).
+//   clutch: BUT1 on the ESP32-POE2 (and the ESP32-PoE) is GPIO34 (input only, 10k pull-up on the board).
 // With an enable button the "require_enable" setting makes PAR6 move only while it is held.
 #define ENABLE_BUTTON_PIN -1
 #define CLUTCH_BUTTON_PIN -1
@@ -352,8 +352,9 @@ protected:
     }
     size_t helloSys(char* out, size_t cap) override
     {
-        const int n = snprintf(out, cap, "\"reset\": \"%s\", \"cpu_mhz\": %lu, \"ip\": \"%s\", \"host\": \"%s.local\"", resetReason(),
-                               (unsigned long)getCpuFrequencyMhz(), raft::net::up() ? raft::net::ip() : "down", g_hostname);
+        const int n = snprintf(out, cap, "\"reset\": \"%s\", \"cpu_mhz\": %lu, \"ip\": \"%s\", \"host\": \"%s.local\", \"board\": \"%s\"",
+                               resetReason(), (unsigned long)getCpuFrequencyMhz(), raft::net::up() ? raft::net::ip() : "down", g_hostname,
+                               raft::net::board());
         return n > 0 && (size_t)n < cap ? (size_t)n : 0;
     }
     // the health message (web_bridge.h): counters only, no printing
@@ -710,6 +711,7 @@ void setup()
     const raft::net::Callbacks cb = {onCommand, onLeaderFrame, onOtaStarting, onNetworkUp};
     raft::armHostname(app.config().armName, g_hostname, sizeof(g_hostname));
     raft::net::begin(g_hostname, cb);
+    Serial.printf("Ethernet set up for the Olimex %s\n", raft::net::board());
 
     // Priority 20: above the Ethernet driver's receive task (15, no core affinity), which otherwise preempts the servo
     // bus work on core 1 whenever a packet arrives, and above the TCP/IP task (18, core 0): when the control task waits

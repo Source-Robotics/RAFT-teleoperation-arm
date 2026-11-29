@@ -6,6 +6,8 @@ Sources of truth
     assembly's "default" coordinate system at the CAD zero pose
   * The SW2URDF export (tools/cad/Assem1.SLDASM.urdf), only for the mesh file names and the gripper hinge
     transform; its STL meshes are tools/sim/model/meshes (lowercase names), or tools/cad/meshes after a new export
+  * The SW2URDF export of 2026-11-29 (tools/cad/RAFT_2026-11-29.urdf): the redrawn base, shoulder (link1) and upper
+    arm (link2); their meshes replaced the old ones in tools/sim/model/meshes (section 4a)
 
 Outputs
   * a corrected URDF (joint axes, joint origins, limits, PDF inertials, meshes re-homed)
@@ -162,18 +164,44 @@ for i, n in enumerate(NAMES):
 def shift(L, m, d):  # inertia at COM -> at a point displaced by d (parallel axis)
     d = np.asarray(d); return L + m * (d @ d * np.eye(3) - np.outer(d, d))
 
-# The base (static: only for the URDF, the MJCF and the published masses). Redrawn on 2026-11-29: a 47 mm housing
-# under the old base plate holds the ESP32-PoE, so the base reaches below its frame and the arm stands on the
-# housing's bottom face, BASE_BOTTOM_Z (read from the mesh). Its mass properties come from that day's SolidWorks
-# export (URDF_UPDATED/RAFTupDATED, link base_link: solid material density, in the base frame = DH base frame).
-# The PDF's assembly total (371.30 g) predates it, so the base is no longer found by subtracting the links from
-# that total (which gave 87.76 g for the old base).
-BASE_EXPORT = dict(m=0.21690,                       # 216.901370 g, to 0.01 g like the PDF's masses (the models print 6 digits)
-                   r=[-0.012995563346155, 0.00106010514691625, -0.00958951948022038],
-                   I=[[0.000230940047358037, -5.3257660475739e-07, -2.41759251804373e-06],
-                      [-5.3257660475739e-07, 0.000168723151857659, 4.42797430604312e-07],
-                      [-2.41759251804373e-06, 4.42797430604312e-07, 0.000348391344360682]])
-base = dict(name="base_link", m=BASE_EXPORT["m"], r=np.array(BASE_EXPORT["r"]), I=np.array(BASE_EXPORT["I"]))
+def export_inertials(path):
+    """link -> (mass kg, COM m, inertia about the COM kg m^2), in the link frame, from a SW2URDF export"""
+    out = {}
+    for lk in ET.parse(path).getroot().findall("link"):
+        inr = lk.find("inertial"); o = inr.find("origin")
+        assert all(abs(float(v)) < 1e-12 for v in (o.get("rpy") or "0 0 0").split()), lk.get("name")
+        a = {k: float(v) for k, v in inr.find("inertia").attrib.items()}
+        I = np.array([[a["ixx"], a["ixy"], a["ixz"]], [a["ixy"], a["iyy"], a["iyz"]], [a["ixz"], a["iyz"], a["izz"]]])
+        out[lk.get("name")] = (float(inr.find("mass").get("value")), np.array([float(v) for v in o.get("xyz").split()]), I)
+    return out
+
+
+# 4a. The base, the shoulder (link1) and the upper arm (link2) were redrawn on 2026-11-29 (SolidWorks export
+#     tools/cad/RAFT_2026-11-29.urdf; links 3 to 7 are unchanged in it). The PDF predates them.
+#   - The base (static: only the URDF, the MJCF and the published masses): a 47 mm housing under the old base plate
+#     holds the ESP32-POE2, so the base reaches below its frame and the arm stands on the housing's bottom face,
+#     BASE_BOTTOM_Z (from the mesh). Its mass properties are the export's (solid material density), the mass to
+#     0.01 g like the PDF's (the models print 6 digits). The PDF's assembly total (371.30 g) no longer gives the base
+#     by subtraction (that gave 87.76 g for the old base).
+#   - link1 and link2: the export's change (the new export minus the old one, tools/cad/Assem1.SLDASM.urdf, both
+#     solid density) is added to the PDF's mass properties: mass, first moment and inertia about the link's origin.
+NEW_URDF = _CAD / "RAFT_2026-11-29.urdf"
+_old_exp, _new_exp = export_inertials(OLD_URDF), export_inertials(NEW_URDF)
+print("\n=== Parts redrawn on 2026-11-29 (export change added to the PDF) ===")
+for i, n in ((0, "link1"), (1, "link2")):
+    L = links[i]
+    (mo, co, Io), (mn, cn, In) = _old_exp[n], _new_exp[n]
+    m = round(L["m"] + mn - mo, 5)                             # to 0.01 g
+    r = (L["m"] * L["r"] + mn * cn - mo * co) / m
+    J = shift(L["I"], L["m"], L["r"]) + shift(In, mn, cn) - shift(Io, mo, co)   # about the link frame's origin
+    I = J - m * (r @ r * np.eye(3) - np.outer(r, r))           # back to the new COM
+    ev = np.linalg.eigvalsh(I)
+    assert ev.min() > 0 and ev.sum() > 2 * ev.max() - 1e-12, f"{n}: inertia not physical after the 2026-11-29 change"
+    print(f"  {n}: PDF {L['m']*1e3:.2f} g + export change {(mn - mo)*1e3:+.2f} g = {m*1e3:.2f} g, "
+          f"COM {np.round(L['r']*1e3, 2)} -> {np.round(r*1e3, 2)} mm")
+    links[i] = dict(name=n, m=m, r=r, I=I)
+_mb, _cb, _Ib = _new_exp["base_link"]
+base = dict(name="base_link", m=round(_mb, 5), r=_cb, I=_Ib)
 
 
 def _stl_min_z(path):

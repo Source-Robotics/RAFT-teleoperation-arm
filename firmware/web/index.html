@@ -828,7 +828,7 @@ const FS = 'precision mediump float; uniform vec4 uColor; uniform float uSpec; u
 const shadowM = (zf) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0.22, -0.12, 0, 0, -0.22 * zf, 0.12 * zf, zf + 0.0008, 1]);
 const floorM = (zf) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, zf, 1]);
 // the table the arm stands on: the lowest point of the base's pieces (frame 0). The base of 2026-11-29 holds the
-// ESP32-PoE in a housing 47 mm below its frame, so the floor is not at z = 0.
+// ESP32-POE2 in a housing 47 mm below its frame, so the floor is not at z = 0.
 function floorOf(parts) {
   let z = 0;
   for (const p of parts) if (p.frame === 0) for (let j = 2; j < p.pos.length; j += 3) if (p.pos[j] < z) z = p.pos[j];

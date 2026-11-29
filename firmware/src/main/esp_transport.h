@@ -1,4 +1,4 @@
-// rti::Transport on the ESP32-PoE's Ethernet: the PAR6 link's sockets.
+// rti::Transport on the ESP32-POE2's (or ESP32-PoE's) Ethernet: the PAR6 link's sockets.
 //   TCP  executor, port 29000 (newline JSON)
 //   UDP  bound to 30002 for the state stream; commands go to the robot's 30001
 // Name lookup (".local" via mDNS, other names via DNS) and the TCP connect run in a small worker task, so

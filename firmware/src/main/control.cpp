@@ -124,7 +124,8 @@ ControlConfig defaultControlConfig()
     c.autoRest.speedRadS = 0.4f;
     // the arm lying back the way it rests limp (Petar, 2026-11-05): upper arm 2 deg short of J2's stop (-83.96), forearm
     // folded down to J3 -80, wrist straight. In the CAD every part keeps 8 mm from the others and the handle stays 41 mm
-    // above the table, also on the straight move there from the usual poses; the arm then goes limp and settles the
+    // above the base frame (88 mm above the table since the base of 2026-11-29, whose housing stands 47 mm lower),
+    // also on the straight move there from the usual poses; the arm then goes limp and settles the
     // last few degrees onto its stops. (Forearm 70 deg down with the upper arm vertical put the handle into the table.)
     const float rest[kNumJoints] = {0.0f, -82.0f * kPi / 180.0f, -80.0f * kPi / 180.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     for (int i = 0; i < kNumJoints; ++i) c.autoRest.qRest[i] = rest[i];

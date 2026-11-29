@@ -139,15 +139,18 @@ shows the stick arm, because a page opened from disk may not read `arm.bin`.
 - **Re-expresses them.** It stores each piece's vertices in the DH frame its link rides on, so the page only applies
   forward kinematics.
 - **Checks the mapping.** It compares against MuJoCo at 25 random poses; the worst vertex error is 3 nm.
-- **Shrinks them.** It decimates the 84,232 CAD triangles to about 20,000, most of them for the printed parts (the
+- **Shrinks them.** It decimates the 93,890 CAD triangles to about 21,500, most of them for the printed parts (the
   screws give up the most), keeps 16 bits per coordinate, and delta-encodes vertices and indices so gzip works well.
 
-| Triangles (`--tris`) | arm.bin gzipped | Look |
-|---|---|---|
-| 22,000 (default) | 81 kB | indistinguishable from the CAD at normal zoom |
-| 30,000 | 124 kB | same |
-| 40,000 | 160 kB | same |
-| 84,232 (all) | 485 kB | does not fit the over-the-air slot next to the firmware |
+| `--tris` | Triangles written | arm.bin gzipped | Look |
+|---|---|---|---|
+| 22,000 (default) | 21,508 | 84 kB | indistinguishable from the CAD at normal zoom |
+| 30,000 | 23,784 | 96 kB | same |
+| 40,000 | 26,994 | 113 kB | same |
+| 93,890 (the CAD's count) | 46,748 | 188 kB | same; the screws stay decimated |
+
+Measured with the base of 2026-11-29, whose housing holds the ESP32-PoE: the page puts its floor at the base's
+lowest point, 47 mm below the base frame.
 
 Decimation needs `pip install fast-simplification`. Its aggressiveness stays low (`--agg 2`): the fast default
 crumples the CAD's thin features.

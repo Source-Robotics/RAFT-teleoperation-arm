@@ -357,8 +357,10 @@ const DATA = /*__RAFT_DATA__*/null;
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xffffff, 0.18); fill.position.set(-0.5, 0.3, -0.4); scene.add(fill);
 
+  // the table: the base's lowest point (the base of 2026-11-29 reaches 47 mm below its frame); robot z is three.js y
+  const FLOOR_Z = DATA.meshes.base_link ? Math.min(0, DATA.meshes.base_link.min[2]) : 0;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.ShadowMaterial({ opacity: 0.16 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Z; floor.receiveShadow = true; scene.add(floor);
   let grid = null;
 
   // URDF is z-up; three.js is y-up. Every robot-frame quantity is read relative to this group.
@@ -1172,7 +1174,7 @@ const DATA = /*__RAFT_DATA__*/null;
     scene.background = new THREE.Color(cs.getPropertyValue("--stage").trim());
     if (grid) { scene.remove(grid); grid.geometry.dispose(); }
     grid = new THREE.GridHelper(0.6, 30, new THREE.Color(cs.getPropertyValue("--grid-major").trim()), new THREE.Color(cs.getPropertyValue("--grid-minor").trim()));
-    grid.position.y = 0.0002; scene.add(grid);
+    grid.position.y = FLOOR_Z + 0.0002; scene.add(grid);
     const a = accent(); helpers.axes.forEach((h) => h.material.color.copy(a));
     cableMat.color.copy(new THREE.Color(cs.getPropertyValue("--fg").trim()));
     cable3Mat.color.copy(new THREE.Color(cs.getPropertyValue("--fg").trim()));

@@ -4,8 +4,9 @@ at the top, RAFT_arm_img.png (the dark view with the handle held in front).
 
 The arm's meshes are split into printed parts, servos, horns and screws as in render_assembly.py, each with its own
 material in the colours of RAFT's palette in robot_descriptions (the raft_* keys), and posed with the simulators'
-model's keyframes. The ESP32-PoE is not in the model; given Olimex's board STEP
-(ESP32-PoE_Rev_L.step, or a GLB made from it) it sits on the Base as in the assembly manual (STEP needs cascadio).
+model's keyframes. The base of 2026-11-29 holds the ESP32-PoE in its housing, so the board is in the model; the
+floor is the base's lowest point. (`--esp32` adds Olimex's board STEP on top of the old base, as in the assembly
+manual: ESP32-PoE_Rev_L.step or a GLB made from it, STEP needs cascadio.)
 
     pip install mujoco trimesh pillow numpy
     python tools/render_gallery.py [--esp32 path/to/ESP32-PoE_Rev_L.step]
@@ -65,6 +66,11 @@ def pieces_with_links(esp32):
     return pieces
 
 
+def base_floor(pieces):
+    """the table: the base's lowest point (the base of 2026-11-29 holds the ESP32-PoE in a housing below its frame)"""
+    return min(0.0, min(float(p["mesh"].vertices[:, 2].min()) for p in pieces.values() if p["link"] == "base_link"))
+
+
 def build_model(pieces, theme, tmp):
     t = THEMES[theme]
     mats, assets, bodies = [], [], {b: [] for b in BODIES}
@@ -81,6 +87,7 @@ def build_model(pieces, theme, tmp):
         else:
             mat = f"m_{p['cls']}"
         bodies[p["link"]].append(f'<geom type="mesh" mesh="{name}" material="{mat}" contype="0" conaffinity="0"/>')
+    floor_z = base_floor(pieces)
     hz = tuple((a + b) / 2 for a, b in zip(t["top"], t["bottom"]))     # the sky gradient at the horizon
     top, bot, fl, hor = (" ".join(f"{c:.3f}" for c in x) for x in (t["top"], t["bottom"], t["floor"], hz))
     body_xml = "".join(f'<body name="{b}" mocap="true">{"".join(g)}</body>' for b, g in bodies.items() if g)
@@ -103,7 +110,7 @@ def build_model(pieces, theme, tmp):
     <light pos="0.25 -0.35 1.2" dir="-0.2 0.32 -1" directional="true" castshadow="true" diffuse="{t['key']} {t['key']} {t['key']}" specular="0.35 0.35 0.35"/>
     <light pos="0.6 0.8 0.5" dir="-0.55 -0.75 -0.4" directional="true" castshadow="false" diffuse="{t['fill']} {t['fill']} {t['fill']}" specular="0.05 0.05 0.05"/>
     <light pos="-0.8 0.5 0.7" dir="0.75 -0.45 -0.6" directional="true" castshadow="false" diffuse="{t['rim']} {t['rim']} {t['rim']}" specular="0.5 0.5 0.5"/>
-    <geom type="plane" size="8 8 0.01" pos="0 0 -0.0005" material="floor" contype="0" conaffinity="0"/>
+    <geom type="plane" size="8 8 0.01" pos="0 0 {floor_z - 0.0005:.5f}" material="floor" contype="0" conaffinity="0"/>
     {body_xml}
   </worldbody>
 </mujoco>"""
@@ -189,6 +196,7 @@ def main():
     a = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     pieces = pieces_with_links(a.esp32)
+    floor_z = base_floor(pieces)
     poser = Poser()
     HERO = ("handle_in_front", 116, -18)
     BACK = ("reach_forward", 312, -24)
@@ -217,7 +225,7 @@ def main():
             strip = Image.new("RGB", (TILE[0] * len(POSES), TILE[1]))
             for i, (key, label) in enumerate(POSES):
                 poser.apply(key, sm, sd)
-                c = side[key][0].copy(); c[2] = 0.105                     # the same height for every tile
+                c = side[key][0].copy(); c[2] = 0.105 + floor_z / 2       # the same height for every tile
                 t = render(r, sd, c, dside, SIDE[0], SIDE[1], TILE)
                 ImageDraw.Draw(t).text((28, 24), label, fill=ink, font=ra.font(28, bold=True))
                 strip.paste(t, (TILE[0] * i, 0))

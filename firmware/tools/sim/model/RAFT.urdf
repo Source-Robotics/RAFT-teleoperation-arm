@@ -6,9 +6,9 @@
 <robot name="RAFT">
   <link name="base_link">
     <inertial>
-      <origin xyz="-0.00730483363719 -0.000420419325433 0.010516627165" rpy="0 0 0"/>
-      <mass value="0.08776"/>
-      <inertia ixx="5.18931e-05" ixy="2.25048e-06" ixz="-3.40251e-06" iyy="6.09566e-05" iyz="3.09482e-06" izz="0.000102433"/>
+      <origin xyz="-0.0129955633462 0.00106010514692 -0.00958951948022" rpy="0 0 0"/>
+      <mass value="0.2169"/>
+      <inertia ixx="0.00023094" ixy="-5.32577e-07" ixz="-2.41759e-06" iyy="0.000168723" iyz="4.42797e-07" izz="0.000348391"/>
     </inertial>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>

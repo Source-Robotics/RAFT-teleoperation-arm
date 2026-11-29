@@ -12,7 +12,7 @@
     python tools/build_arm_mesh.py [--descriptions PATH] [--tris N] [--agg A]
         PATH = a robot_descriptions checkout (default: $RAFT_ROBOT_DESCRIPTIONS, or robot_descriptions next to
                this repository). Only regenerating web/arm.bin needs it; the firmware build uses the committed file.
-        N = total triangle budget (default 22000; the CAD export has 84232)
+        N = total triangle budget (default 22000; the CAD export has 93890)
         A = decimation aggressiveness, 0 careful .. 10 fast and rough (default 2)
 
 Needs: numpy, mujoco, fast-simplification (pip install fast-simplification).

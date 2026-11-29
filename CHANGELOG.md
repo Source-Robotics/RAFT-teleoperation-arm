@@ -7,6 +7,12 @@
   turns the trigger servo the other way round, uses the mirrored handle and trigger hinge in the gravity model and
   asks for the trigger's stop again; the 3D view draws them mirrored. Stored in a byte that was reserved before, so
   saved settings load as right-handed. Tested in the simulators, not yet on a left-hand arm.
+- **New base in the models.** The base's 3D model is the new one (2026-11-29): a housing under the old base plate
+  holds the ESP32-PoE, so the arm stands on a face 47 mm below the base frame. The arm's kinematics and its gravity
+  model are unchanged (J1 sits where it did); the base's mass properties come from the new SolidWorks export
+  (216.90 g, solid density). The simulators' floor, the web UI's floor and shadow, the URDF viewer and the README
+  pictures follow; robot_descriptions builds RAFT's packages from the same model. The assembly manual still shows
+  the old base.
 
 ## 1.0.0 (2026-11-04)
 

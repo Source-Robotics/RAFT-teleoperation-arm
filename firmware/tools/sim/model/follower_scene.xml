@@ -13,7 +13,7 @@
   </asset>
   <worldbody>
     <light pos="0.2 -0.3 1.5" dir="-0.12 0.2 -1" directional="true"/>
-    <geom name="floor" size="0.6 0.6 0.01" type="plane" material="floor"/>
+    <geom name="floor" pos="0 0 -0.047" size="0.6 0.6 0.01" type="plane" material="floor"/>
     <body name="obstacle" pos="0.19 0 0.1104">
       <geom name="obstacle" type="box" size="0.04 0.06 0.025" contype="0" conaffinity="2" solref="0.004 1" rgba="0.55 0.3 0.25 1"/>
     </body>

@@ -810,7 +810,7 @@ function message(t) {
 // the same forward kinematics as above. Lit, with a planar shadow and see-through ghosts. If WebGL or the
 // meshes are missing, the stick figure above stays.
 const glc = $('#gl');
-const G = { gl: null, prog: null, u: {}, a: {}, parts: [], mats: [], ready: false, tris: 0, grid: null, nGrid: 0, axes: null, failed: '' };
+const G = { gl: null, prog: null, u: {}, a: {}, parts: [], mats: [], ready: false, tris: 0, grid: null, nGrid: 0, axes: null, failed: '', floorZ: 0 };
 const VS = 'attribute vec3 aPos; attribute vec3 aNrm; uniform mat4 uVP; uniform mat4 uM; varying vec3 vN; varying vec3 vW;\n' +
   'void main() { vec4 w = uM * vec4(aPos, 1.0); vW = w.xyz; vN = mat3(uM) * aNrm; gl_Position = uVP * w; }';
 const FS = 'precision mediump float; uniform vec4 uColor; uniform float uSpec; uniform int uLit; uniform vec3 uEye; uniform vec3 uKey; varying vec3 vN; varying vec3 vW;\n' +
@@ -824,8 +824,16 @@ const FS = 'precision mediump float; uniform vec4 uColor; uniform float uSpec; u
   '  vec3 lin = pow(uColor.rgb, vec3(2.2)) * (0.30 + 0.25 * hemi + 0.75 * key + 0.20 * fill) + vec3(spec + rim);\n' +
   '  gl_FragColor = vec4(pow(lin, vec3(1.0 / 2.2)), uColor.a);\n' +
   '}';
-const I4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-const SHADOW = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0.22, -0.12, 0, 0, 0, 0, 0.0008, 1]);   // onto z = 0, light slightly off vertical
+// planar shadow onto the floor z = zf, the light slightly off vertical; the floor matrix moves the grid there
+const shadowM = (zf) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0.22, -0.12, 0, 0, -0.22 * zf, 0.12 * zf, zf + 0.0008, 1]);
+const floorM = (zf) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, zf, 1]);
+// the table the arm stands on: the lowest point of the base's pieces (frame 0). The base of 2026-11-29 holds the
+// ESP32-PoE in a housing 47 mm below its frame, so the floor is not at z = 0.
+function floorOf(parts) {
+  let z = 0;
+  for (const p of parts) if (p.frame === 0) for (let j = 2; j < p.pos.length; j += 3) if (p.pos[j] < z) z = p.pos[j];
+  return z;
+}
 function glInit() {
   let gl = null;
   try { gl = glc.getContext('webgl', { antialias: true, stencil: true, alpha: true, premultipliedAlpha: false }); } catch (e) { gl = null; }
@@ -919,6 +927,7 @@ function loadMeshes() {
     .then((buf) => {
       const mesh = parseMesh(buf);
       G.mats = mesh.mats;
+      G.floorZ = floorOf(mesh.parts);
       G.parts = mesh.parts.map((p) => { const e = expandPart(p.pos, p.idx); return { frame: p.frame, mat: p.mat, vbo: glBuf(e.P), nbo: glBuf(e.N), n: e.n }; });
       G.tris = G.parts.reduce((s, p) => s + p.n / 3, 0);
       G.ready = true; dirty = true;
@@ -989,14 +998,14 @@ function glRender(q, ghosts) {
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
   gl.uniform1i(G.u.uLit, 0);
-  gl.uniformMatrix4fv(G.u.uM, false, I4);
+  gl.uniformMatrix4fv(G.u.uM, false, floorM(G.floorZ));
   glLines(G.grid, G.nGrid, C4.grid);
   glLines(G.axes, 4, C4.grid2);
   const T = fk(q);
   // planar shadow, each pixel darkened once (stencil)
   gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
   gl.uniform4fv(G.u.uColor, C4.shadow);
-  for (const p of G.parts) { gl.uniformMatrix4fv(G.u.uM, false, mulM(SHADOW, partM(T, p))); glDrawPart(p); }
+  for (const p of G.parts) { gl.uniformMatrix4fv(G.u.uM, false, mulM(shadowM(G.floorZ), partM(T, p))); glDrawPart(p); }
   gl.disable(gl.STENCIL_TEST);
   // the arm
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);

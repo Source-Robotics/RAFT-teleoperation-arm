@@ -11,7 +11,7 @@ Everything needed to build **one** RAFT arm. How it goes together: [`Assembly ma
 
 | Type | Quantity | Description | Link | Reference Image |
 |------|----------|-------------|------|-----------------|
-| FEETECH HLS3606M, 6 V, 6 kg·cm | 7 | J1 to J6 and the trigger, servo IDs 0 to 6. Each comes with its horn and screws. 20.6 g each, 25-tooth output, 15 cm lead with a 5264 3-pin plug (1 GND, 2 Vcc, 3 signal). Datasheet: [`datasheets/HL_3606_C001_datasheet.pdf`](datasheets/HL_3606_C001_datasheet.pdf) | [Link](https://www.aliexpress.com/item/1005010298067392.html) | [Link](BOM%20reference%20images/HLS3606M_servo.jpg) |
+| FEETECH HLS3606M, 6 V, 6 kg·cm | 7 | J1 to J6 and the trigger, servo IDs 0 to 6. Each comes with its horn and screws. 20.6 g each, 25-tooth output, 15 cm lead with a 5264 3-pin plug (1 GND, 2 Vcc, 3 signal). Datasheet: [`datasheets/HL_3606_C001_datasheet.pdf`](datasheets/HL_3606_C001_datasheet.pdf) | [Link](https://www.aliexpress.com/item/1005010298067392.html)<br>[amazon.de](https://www.amazon.de/dp/B0G2S3MVMR?tag=sourcerobotic-20) | [Link](BOM%20reference%20images/HLS3606M_servo.jpg) |
 
 ---
 

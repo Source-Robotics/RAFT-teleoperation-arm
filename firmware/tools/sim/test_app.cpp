@@ -438,7 +438,8 @@ static void testTeleop()
         r.cmd("{\"cmd\": \"teleop_start\", \"host\": \"par6.local\"}");
         check(r.runUntil(TeleopSession::Stage::Coupled, 5.0), "aligns onto the follower and couples");
         const float trig = r.app.session().followerQ()[6];
-        check(std::fabs(deg(trig) - 128.0 / 255.0 * 60.0) < 0.3, "g_p is the raw 0..255 position: 128 maps to half the trigger travel (30 deg)");
+        check(std::fabs(deg(trig) - (-40.0 + 128.0 / 255.0 * 40.0)) < 0.3,
+              "g_p is the raw 0..255 position: 128 maps to half the trigger travel (-20 deg between open -40 and closed 0)");
         r.rcb.gpField = "-99999999";                       // the runtime's 'not reported yet' sentinel
         r.run(0.1);
         check(std::fabs(r.app.session().followerQ()[6] - trig) < 1e-6f && r.stage() == TeleopSession::Stage::Coupled,
@@ -628,7 +629,7 @@ static void testStopCalibration()
     bool zeroAtStandby = nq == kNumJoints;
     for (int i = 0; i < nq; ++i) if (std::fabs(q[i]) > 0.1) zeroAtStandby = false;
     check(zeroAtStandby, "the standby pose then reads 0 on every joint");
-    check(std::strstr(rep, "\"stop_deg\": [-136.28, -83.96, 92.81") != nullptr, "status lists the stop angles");
+    check(std::strstr(rep, "\"stop_deg\": [-97.49, -83.96, 92.81") != nullptr, "status lists the stop angles");
 
     // refusals: not limp, a stop given beyond half a turn, a joint that is not held still
     app.handleCommand("{\"cmd\": \"calib_stop\", \"joint\": 2, \"deg\": 200}", rep, sizeof(rep), t, nullptr);
@@ -679,6 +680,76 @@ static void testServoTest()
     app.handleCommand("{\"cmd\": \"mode\", \"mode\": \"gravity\"}", rep, sizeof(rep), t, nullptr); tick(2);
     app.handleCommand("{\"cmd\": \"servo_test\", \"joint\": 2}", rep, sizeof(rep), t, nullptr);
     check(std::strstr(rep, "\"ok\": false") && !app.takeServoTestOp(op), "refused unless the arm is limp");
+}
+
+// Fixes from the review of 2026-12-01: each check failed (or crashed) before.
+static void testReviewFixes()
+{
+    std::printf("=== Review fixes (2026-12-01) ===\n");
+    RamStorage st; simrcb::NetConfig net; simrcb::FakeRcb rcb(net);
+    App app(st, rcb);
+    app.begin(0.0, true);
+    RawServoState raw = {};
+    for (int i = 0; i < kNumJoints; ++i) { raw.ok[i] = true; raw.pos[i] = 2048; raw.tempC[i] = 30; }
+    int16_t out[kNumJoints]; bool on, need;
+    char rep[4096];
+    double t = 0;
+    auto tick = [&](int n) { for (int k = 0; k < n; ++k) { t += 0.005; app.controlTick(raw, t, out, on, need); } };
+    auto cmd = [&](const char* c) { app.handleCommand(c, rep, sizeof(rep), t, nullptr); };
+    tick(2);
+    cmd("{\"cmd\": \"calib_zero\"}"); tick(120);
+    check(fullyCalibrated(app.config()), "calibrated in the zero pose");
+
+    // a servo test blocks every command that switches torque on, not only `mode`
+    cmd("{\"cmd\": \"servo_test\", \"joint\": 5}");
+    bool refused = app.servoTestJoint() == 4;
+    for (const char* c : {"{\"cmd\": \"move\", \"q_deg\": [0, 10, 0, 0, 0, 0, 0]}", "{\"cmd\": \"rest\"}", "{\"cmd\": \"replay_start\"}",
+                          "{\"cmd\": \"teleop_start\", \"host\": \"par6.local\"}", "{\"cmd\": \"mode\", \"mode\": \"gravity\"}"}) {
+        cmd(c);
+        if (!std::strstr(rep, "servo position test")) refused = false;
+    }
+    check(refused && app.mode() == Mode::Limp && !app.teleopOn(), "move, rest, replay, teleop and mode are refused while a servo test runs");
+    cmd("{\"cmd\": \"mode\", \"mode\": \"limp\"}");
+    App::ServoTestOp op;
+    while (app.takeServoTestOp(op)) {}
+
+    // clear_fault keeps a silent servo's missed-read count: torque stays refused until it answers again
+    raw.ok[3] = false; tick(12);
+    cmd("{\"cmd\": \"clear_fault\"}");
+    cmd("{\"cmd\": \"mode\", \"mode\": \"gravity\"}");
+    check(std::strstr(rep, "J4 is not answering") && app.mode() == Mode::Limp, "after clear_fault a silent servo still blocks torque");
+    raw.ok[3] = true; tick(2);
+    cmd("{\"cmd\": \"mode\", \"mode\": \"gravity\"}");
+    check(app.mode() == Mode::Gravity, "once it answers again, torque goes on");
+    cmd("{\"cmd\": \"mode\", \"mode\": \"limp\"}");
+
+    // scope_read with a negative count reads nothing (it read through a null pointer and crashed the board)
+    cmd("{\"cmd\": \"scope_start\", \"seconds\": 0.1}"); tick(40);
+    cmd("{\"cmd\": \"scope_read\", \"from\": 0, \"n\": -1}");
+    check(std::strstr(rep, "\"state\": \"done\"") && std::strstr(rep, "\"n\": 0,"), "scope_read with n -1 after a capture reads nothing");
+    cmd("{\"cmd\": \"scope_free\"}");
+
+    // the leader frame's time wraps every 71.6 min like micros() (a plain cast stuck at 0xffffffff)
+    t = 4300.0; tick(1);
+    uint8_t fb[kLeaderFrameSize]; LeaderFrame lf;
+    const size_t fn = app.leaderFrame(fb, sizeof(fb), 0);
+    const uint32_t expectUs = (uint32_t)(uint64_t)(t * 1e6);
+    check(fn && unpackLeaderFrame(fb, fn, lf) && lf.tUs == expectUs && lf.tUs < 10000000u, "frame time after 71.6 min wraps (4300 s -> 5.03 s)");
+
+    // the trigger: its stop is the handle's face, the range ends there, and old placeholders are replaced on load
+    const ControlConfig cc = defaultControlConfig();
+    check(cc.joint[6].qMaxRad == 0.0f && cc.joint[6].qMinRad < -1.5f && kStopDeg[6] > 0.0f && kStopDeg[6] < 1.0f,
+          "trigger range -90..0 deg, its stop just past 0 (the handle's face)");
+    PersistentConfig old; defaultPersistentConfig(old);
+    old.teleop.triggerOpenRad = 0.0f; old.teleop.triggerClosedRad = 60.0f * (float)kPiD / 180.0f;
+    uint8_t buf[512]; size_t n = serializeConfig(old, buf, sizeof(buf));
+    PersistentConfig back;
+    check(deserializeConfig(buf, n, back) && std::fabs(back.teleop.triggerOpenRad + 40.0f * (float)kPiD / 180.0f) < 1e-6f
+          && back.teleop.triggerClosedRad == 0.0f, "settings with the old trigger placeholders 0 / 60 load as -40 / 0");
+    old.teleop.triggerOpenRad = -0.5f; old.teleop.triggerClosedRad = 0.1f;
+    n = serializeConfig(old, buf, sizeof(buf));
+    check(deserializeConfig(buf, n, back) && back.teleop.triggerOpenRad == -0.5f && back.teleop.triggerClosedRad == 0.1f,
+          "a travel set by hand stays");
 }
 
 // Hold in the servos' own position mode: which joints get goals, and the goal values.
@@ -974,6 +1045,7 @@ int main()
     testCommandFlow();
     testStopCalibration();
     testServoTest();
+    testReviewFixes();
     testHoldPosition();
     testLoopStats();
     testRangeAndReplay();

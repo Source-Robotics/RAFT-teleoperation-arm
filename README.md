@@ -38,7 +38,7 @@ By size it is a scaled version of PAR6.
 Seven Feetech HLS3606 serial servos drive its six joints and the trigger, in current (torque) mode. An Olimex
 ESP32-POE2 runs everything on board, with no PC in the loop:
 - **Gravity compensation:** the arm floats in the hand, with friction compensation for the servos' gears and damping
-  on the wrist.
+  on J1, J3, J5, J6 and the trigger.
 - **Calibration at the mechanical stops:** push each joint against its stop once; the zeros survive power-offs.
 - **Web UI** on the arm itself: a 3D view of the real arm, joints, calibration, teleoperation, health, settings.
 - **Bilateral teleoperation** of PAR6 through its RCB runtime: PAR6 follows the hand, and the hand feels where PAR6
@@ -74,7 +74,7 @@ top.
 | Folder / file | Contents |
 |---|---|
 | [`STEP files/`](STEP%20files/), [`3D print files/`](3D%20print%20files/) | The parts, as STEP and as ready-to-print bundles |
-| [`BOM.md`](BOM.md) | Bill of materials: servos, screws, electronics, the optional J2 spring |
+| [`BOM.md`](BOM.md) | Bill of materials: servos, screws, electronics, the J2 spring |
 | [`Assembly manual/`](Assembly%20manual/) | Assembly, step by step: which servo goes where, wiring |
 | [`firmware/`](firmware/) | ESP32 firmware (PlatformIO, C++), web UI, host tests and simulators, documentation |
 | [`raft_description`](raft_description/) | the model guide: URDF and MuJoCo downloads, from [robot_descriptions](https://github.com/Source-Robotics/robot_descriptions) |
@@ -106,7 +106,7 @@ See [`BOM.md`](BOM.md).
 | [Web UI](firmware/docs/web_ui.md) | The page on the arm, and the simulator to try it on a PC |
 | [Protocol](firmware/docs/teleop_protocol.md) | Commands (TCP 5000, web socket), the leader frame stream, teleoperation |
 | [PAR6 link test](firmware/docs/rcb_link_test.md) | Checking the link to PAR6's RCB runtime before the arm moves anything |
-| [J2 spring](firmware/docs/spring_mount.md) | The optional counterbalance for the shoulder |
+| [J2 spring](firmware/docs/spring_mount.md) | The counterbalance for the shoulder: needed when the servos run from +5VP (PoE) |
 | [Firmware](firmware/README.md) | Building, flashing over USB or the network, tests |
 | [Robot models](raft_description/README.md) | MuJoCo and URDF downloads, ROS 2, joint ranges, colours (in robot_descriptions) |
 | [Changelog](CHANGELOG.md) | What each version changed |
@@ -132,11 +132,11 @@ model.
 | Geometry | PAR6 (PAROL6) kinematics, CM6 DH table, scaled to about 0.55× |
 | TCP at the standby pose | 189 mm forward, 175 mm up from the base plate |
 | Horizontal reach (arm stretched) | 289 mm to the TCP |
-| Mass | 371 g in total, 284 g moving |
+| Mass | 505 g in total, 288 g moving |
 | Actuators | 7 × Feetech HLS3606 (6 kg·cm stall at 6 V, 1:205, 12-bit absolute encoder), current mode |
 | Bus | one half-duplex serial bus at 1 Mbit/s |
 | Controller | Olimex ESP32-POE2: 250 Hz control loop, Ethernet with PoE, the servos powered from its PoE supply, web UI, OTA updates |
-| J2 counterbalance | optional zero-free-length cable spring |
+| J2 counterbalance | zero-free-length cable spring: needed when the servos run from +5VP (PoE), optional with a separate supply |
 
 ## 🌐 More about our projects 
 

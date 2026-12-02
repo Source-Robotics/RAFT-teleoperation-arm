@@ -1,5 +1,5 @@
 // Bench calibration rehearsal (dev tool, nothing here runs on the arm). The firmware App drives the MuJoCo
-// arm through a simulated servo bus whose servos have unknown encoder zeros, flipped signs and torque-
+// arm through a simulated servo bus whose servos have unknown encoder zeros and torque-
 // constant errors, with a J2 spring 10 % stiffer than ordered. The scenario sends the same JSON commands
 // as the bench procedure (docs/calibration.md) and checks that:
 //   - torque is refused until zero and direction are calibrated

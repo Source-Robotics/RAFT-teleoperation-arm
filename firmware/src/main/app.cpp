@@ -183,6 +183,9 @@ void App::setFault(const char* why)
 bool App::canEnableTorque(char* why, size_t cap) const
 {
     if (fault_[0]) { snprintf(why, cap, "fault: %s (clear_fault first)", fault_); return false; }
+    // every command that switches torque on, not only `mode`: stopping a servo test later turns its servo's torque off
+    // and puts it back into current mode under a running Move, Rest, teleoperation, replay or sweep
+    if (stJoint_ >= 0) { snprintf(why, cap, "a servo position test is running (stop it first)"); return false; }
     for (int i = 0; i < kNumJoints; ++i)
         if (missing_[i] >= kMissingRefuse) { snprintf(why, cap, "servo J%d is not answering right now (its lead? Health shows the misses)", i + 1); return false; }
     if (!modelOk_) { snprintf(why, cap, "model self-test failed"); return false; }
@@ -419,7 +422,7 @@ void App::controlTick(const RawServoState& raw, double now, int16_t rawOut[kNumJ
     for (int i = 0; i < kNumJoints; ++i) if (out_.derate[i] < 1.0f) fl |= LF_DERATING;
     if (fresh) fl |= LF_FOLLOWER;
     frame_.flags = fl;
-    frame_.tUs = (uint32_t)(now * 1e6);
+    frame_.tUs = (uint32_t)(uint64_t)(now * 1e6);   // wraps every 71.6 min like micros(); a plain cast saturated there
     for (int i = 0; i < kNumJoints; ++i) {
         frame_.q[i] = in_.q[i]; frame_.qd[i] = in_.qd[i];
         frame_.tauCmd[i] = out_.tauCmd[i]; frame_.tauGravity[i] = out_.tauGravity[i];
@@ -725,7 +728,7 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
         }
         if (!canEnableTorque(why, sizeof(why))) return reply(out, cap, false, "\"error\": \"%s\"", why);
         if (teleop_) return reply(out, cap, false, "\"error\": \"teleoperation is running (teleop_stop first)\"");
-        if (stJoint_ >= 0) return reply(out, cap, false, "\"error\": \"a servo position test is running (stop it first)\"");
+        if (cal_.active()) return reply(out, cap, false, "\"error\": \"a calibration is running (calib_abort first)\"");
         stopReplay("stopped");
         if (!strcmp(m, "gravity")) { ctl_.setMode(Mode::Gravity); return reply(out, cap, true, "\"mode\": \"gravity\""); }
         if (!strcmp(m, "move")) { ctl_.setMode(Mode::Move); return reply(out, cap, true, "\"mode\": \"move\", \"note\": \"holding the current pose\""); }
@@ -1083,7 +1086,7 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
         json::getNumber(line, "n", count);
         const int f = (int)from;
         int k = (int)count;
-        if (scope_.state != Scope::Done || f < 0 || f >= scope_.n) k = 0;
+        if (k < 0 || scope_.state != Scope::Done || f < 0 || f >= scope_.n) k = 0;   // n < 0 once read through null
         if (k > 45) k = 45;
         if (k > scope_.n - f) k = scope_.n - f;
         Out o(out, cap);
@@ -1195,7 +1198,8 @@ size_t App::handleCommandImpl(const char* line, char* out, size_t cap, double no
     }
     if (!strcmp(cmd, "clear_fault")) {
         fault_[0] = '\0';
-        memset(missing_, 0, sizeof(missing_));
+        // missing_ stays: a servo that is still silent keeps torque refused (kMissingRefuse) and keeps its re-wrap when it
+        // comes back; one that answers again resets its own count on the first good read
         if (!modelOk_) setFault("model self-test failed");
         return reply(out, cap, !fault_[0], "\"fault\": \"%s\"", fault_);
     }

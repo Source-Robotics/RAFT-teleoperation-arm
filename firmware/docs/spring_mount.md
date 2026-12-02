@@ -34,7 +34,7 @@ bracket's frame). **CS3** = "Coordinate System3" (on the J3 axis, the upper arm'
    the arm through it and on to the anchor. It leaves the ring at up to 40.5 deg to either side (largest at
    J2 = +-50 deg, where the angle is asin(13/20); 36 deg on the Springs Online mount). A short ring with both
    edges rounded is enough, no pulley. Good parts: a ceramic snap-in thread-guide eyelet (alumina, about 2 mm
-   bore, pressed into a hole in the standoff), a small screw eye pin (round wire loop, the BOM's) screwed into the
+   bore, pressed into a hole in the standoff), an M3 eye screw (the BOM's) screwed into the
    standoff, or a 2-3 mm slice of 2 x 4 mm PTFE Bowden tube pressed into a 4 mm hole with both ends countersunk. Not a long tube, which would bend the cable over its sharp end, and
    not a bare printed hole or a raw metal edge, which wear or fray the line. With a friction coefficient
    around 0.1 the ring changes the spring torque by about +-3.5 % depending on the direction of motion, at
@@ -43,7 +43,7 @@ bracket's frame). **CS3** = "Coordinate System3" (on the J3 axis, the upper arm'
    out to the cable plane plus 2.5 mm, for the spring's fixed eyelet. The spring lies along the bar's outer
    face with its moving end toward J2. At the zero pose the federnshop springs are 38-52 mm long
    pin-to-pin; they stretch to at most 75 mm at 135 deg tilt (room: 77 mm).
-4. **Cable:** about 0.5 mm braided line (Dyneema, or fishing line). Set its length so that with the upper
+4. **Cable:** about 0.5 mm braided line (the BOM's Kevlar braid, or Dyneema or braided fishing line). Set its length so that with the upper
    arm vertical the spring is stretched by its pre-stretch (federnshop: Z-075NI 1.5 mm, Z-078AI 2.5 mm,
    Z-078I 3.1 mm, Z-077AI 3.9 mm). Then the spring never goes slack and its torque is exactly
    k * 13 * 20 * sin(J2).

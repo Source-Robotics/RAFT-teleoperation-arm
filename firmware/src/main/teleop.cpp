@@ -22,8 +22,8 @@ TeleopConfig defaultTeleopConfig()
     c.alignTolRad = 2.0f * kPi / 180.0f;
     c.alignSpeedRadS = 0.4f;
     c.realignDelayS = 1.0f;
-    c.triggerOpenRad = 0.0f;                 // placeholders until the trigger's travel is measured
-    c.triggerClosedRad = 60.0f * kPi / 180.0f;
+    c.triggerOpenRad = -40.0f * kPi / 180.0f;   // placeholders until the trigger's travel is measured: closed against
+    c.triggerClosedRad = 0.0f;                  // the handle's face (0.4 deg), open about upright
     c.gripperOpenRaw = 0;                    // firmware mode: 0 open, 255 closed, for commands and g_p alike
     c.gripperClosedRaw = 255;
     c.gripperSpeed = 200;

@@ -197,8 +197,8 @@ void defaultPersistentConfig(PersistentConfig& c)
     c.teleop.forceSign = d.extSign < 0.0f ? -1 : 1;
     c.teleop.gripperOpenRaw = 0;
     c.teleop.gripperClosedRaw = 255;
-    c.teleop.triggerOpenRad = 0.0f;                    // placeholders until the trigger's travel is measured
-    c.teleop.triggerClosedRad = 60.0f * kPi / 180.0f;
+    c.teleop.triggerOpenRad = -40.0f * kPi / 180.0f;   // placeholders until the trigger's travel is measured: closed
+    c.teleop.triggerClosedRad = 0.0f;                  // against the handle's face (0.4 deg), open about upright
     c.teleop.frictionScale = d.frictionScale;
 }
 
@@ -224,7 +224,30 @@ size_t serializeConfig(const PersistentConfig& c, uint8_t* buf, size_t cap)
     return sizeof(t);
 }
 
+// Settings saved before 2026-12-01 hold the old trigger placeholders, open 0 / closed 60 deg, from when the trigger read
+// +39.63 at its stop. It now reads 0.4 at its stop, the handle's face, and opens toward negative angles, so those values
+// would leave the gripper open over the trigger's whole travel. Exactly the old defaults are replaced by the new ones;
+// a travel someone set by hand stays.
+static void replaceOldTriggerDefaults(PersistentConfig& c)
+{
+    const float deg = kPi / 180.0f;
+    const float a = c.teleop.triggerOpenRad, b = c.teleop.triggerClosedRad - 60.0f * deg;
+    if (a * a < 1e-8f && b * b < 1e-8f) {
+        c.teleop.triggerOpenRad = -40.0f * deg;
+        c.teleop.triggerClosedRad = 0.0f;
+    }
+}
+
+static bool deserializeStored(const uint8_t* buf, size_t len, PersistentConfig& out);
+
 bool deserializeConfig(const uint8_t* buf, size_t len, PersistentConfig& out)
+{
+    if (!deserializeStored(buf, len, out)) return false;
+    replaceOldTriggerDefaults(out);
+    return true;
+}
+
+static bool deserializeStored(const uint8_t* buf, size_t len, PersistentConfig& out)
 {
     if (len == sizeof(PersistentConfigV1)) return upgradeV1(buf, out);
     if (len == sizeof(PersistentConfigV2)) return upgradeV2(buf, out);

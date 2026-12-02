@@ -9,10 +9,10 @@ the arm working. Source: `src/main/app.cpp` (commands), `src/main/net.cpp` (netw
 | Channel | Where | Format |
 |---|---|---|
 | Web UI | http://raft-leader.local/ (port 80), up to 4 connections | the control page, plus `GET /api/status`, `POST /api` and a WebSocket (`docs/web_ui.md`) |
-| Command channel | TCP port 5000 on `raft-leader.local` (or its DHCP address), up to 2 clients | one JSON command per line (at most 511 characters), one JSON reply per line |
-| Serial console | USB, 115200 baud (PlatformIO monitor, Arduino serial monitor) | the same JSON lines, or the shorthand below |
+| Command channel | TCP port 5000 on `raft-leader.local` (or its DHCP address), up to 2 clients | one JSON command per line (at most 511 characters; a longer line is refused with an error), one JSON reply per line |
+| Serial console | USB, 115200 baud (PlatformIO monitor, Arduino serial monitor) | the same JSON lines (at most 299 characters; a longer line is refused with an error), or the shorthand below |
 | Leader stream | UDP from the ESP32 to the host and port set with `stream`, one frame per control tick (250 Hz) | 288-byte binary frame (version 2) |
-| Firmware update | ArduinoOTA on `raft-leader.local` | `pio run -e main -t upload --upload-port raft-leader.local` |
+| Firmware update | ArduinoOTA on `raft-leader.local` | `pio run -e main_poe2_ota -t upload` (`upload_port` is raft-leader.local in `platformio.ini`; or add `--upload-port <address>`); `main_ota` for the first arm's ESP32-PoE |
 
 The ESP32 announces itself over mDNS as `raft-leader.local`, with the services `_http._tcp` on port 80 and
 `_raft._tcp` on port 5000. The serial console prints the address at boot ("Network up: ...") and in the 1 Hz
@@ -21,8 +21,9 @@ status line.
 To talk to port 5000 from Windows, use PuTTY with connection type "Raw", or `ncat raft-leader.local 5000` (ncat
 comes with Nmap). Type one command per line.
 
-An OTA update switches torque off before it rewrites the flash. Build with `-D RAFT_OTA_PASSWORD=\"...\"` in
-`build_flags` to require a password.
+An OTA update switches torque off before it rewrites the flash. The arm waits up to 5 s for each piece of an
+update. If an update breaks off, the old firmware keeps running, the arm stays limp, and torque can be switched on
+again. Build with `-D RAFT_OTA_PASSWORD=\"...\"` in `build_flags` to require a password.
 
 ## Replies
 
@@ -53,31 +54,35 @@ The arm refuses changes that would surprise it while it works:
 | `move` | `q_deg`: 6 or 7 values (or `q` in rad), `speed_deg` optional (up to 180) | Smooth minimum-jerk move to the target, clamped to the joint ranges. Grabbing the arm during the move hands it back to GRAVITY. |
 | `rest` | | Move to the rest pose (J2 -82, J3 -80 deg, the rest 0: the arm lying back the way it rests limp), then go limp. |
 | `gravity_scale` | `value` 0 to 1.5 | Scales gravity compensation. 1 = real gravity. |
-| `hold_friction` | `value` 0 to 1 | Friction compensation (holding): extra push against gravity, as a share of the gravity load, because the servos' gears slip when gravity drives them. 0.3 on a new arm. `save` keeps it (settings blob v3). |
+| `hold_friction` | `value` 0 to 1 | Friction compensation (holding): extra push against gravity, as a share of the gravity load, because the servos' gears slip when gravity drives them. 0.3 on a new arm. `save` keeps it (in the settings blob since version 3). |
 | `hold_stiffness` | `value` 0.25 to 8 | Hold (MOVE) stiffness factor: K x value, D x its square root. 1 is nominal (1.5 Nm/rad on J1-J3). Not saved yet; status shows `hold_stiffness`. |
 | `hold_position` | `on` true/false | Hold, moves and replay with the servos' own position mode (mode 0) at the stall current, per joint while its goal stays clear of the encoder's 0/4095 wrap; other joints keep the computed Hold. Default on (`kHoldServoPosition`). Status: `hold_position`, and `pos_mask` = joints in position mode now. |
 | `joint_gravity` | `joint` 1..7, `value` 0 to 3 | Per-joint factor on top of `gravity_scale`, for a joint whose real gravity load the CAD misses (wrist: cables, screws). 1 is nominal. Not saved yet; status shows `joint_gravity`, and `missed` = failed reads per servo since boot. |
-| `joint_damping` | `joint` 1..7, `value` 0 to 0.2 Nm s/rad | Viscous damping in Gravity mode, a gentle brake on a joint that keeps coasting (the servos' gears run very easily from the joint side). Defaults from `kGravityDampingNms` in `arm_design.h` (J5 0.03, J6 0.02, trigger 0.035); changes are not saved; status shows `joint_damping`. |
-| `servo_test` | `joint` 1..7, optional `torque_ma` 50..1300 (650), `speed_deg` 1..300 (30); or `on`: false | Arm in LIMP: that servo goes into its own position mode (mode 0) and holds where it is, with that current limit and speed; the others stay limp. `on: false`, LIMP, any mode change or a fault ends it (torque off, back to current mode). Status: `servo_test` {joint, goal_deg} or null. |
+| `joint_damping` | `joint` 1..7, `value` 0 to 0.2 Nm s/rad | Viscous damping in Gravity mode, a gentle brake on a joint that keeps coasting (the servos' gears run very easily from the joint side). Defaults from `kGravityDampingNms` in `arm_design.h` (J1 0.015, J3 0.08, J5 0.04, J6 0.03, trigger 0.055); changes are not saved; status shows `joint_damping`. |
+| `servo_test` | `joint` 1..7, optional `torque_ma` 50..1300 (650), `speed_deg` 1..300 (30); or `on`: false | Arm in LIMP: that servo goes into its own position mode (mode 0) and holds where it is, with that current limit and speed; the others stay limp. `on: false`, LIMP or a fault ends it (torque off, back to current mode). While it runs, `mode` (except `limp`), `move`, `rest`, `teleop_start`, `replay_start`, `calib_torque` and `calib_spring` are refused. Status: `servo_test` {joint, goal_deg} or null. |
 | `servo_jog` | `deg` -180..180 | During a servo test: the target, in degrees from where the test started (joint sense; clamped to the servo's 0..4095 goal range). |
-| `clear_fault` | | Clears a fault. A failed model self-test cannot be cleared. |
+| `clear_fault` | | Clears a fault. A failed model self-test cannot be cleared. The missed-read counts stay: torque stays refused while a servo has missed its last 10 reads. |
 | `bus_diag` | `trace` N, or `capture` 0..4, optional | The servo bus diagnosis since the start, per servo: SyncRead misses, how many were silent (nothing came) or garbled (bytes that were not a valid reply), gaps of 1 / 2-5 / 6+ reads in a row and the longest, replies with a non-zero error byte, in-tick retries and how many answered. `trace`: log when the reply bytes come in for the next N reads. `capture` k: the raw bytes of one recorded read (0..3 the newest that missed a servo, 4 a clean one), with the trace if there was one. Runs outside the application lock. |
 | `servo_poll` | `ms` 28 to 10000 | Voltage, temperature and current: each servo every this many ms, one servo at a time (default 2000; temperature drives the derate from 60 deg C and the fault at 75, voltage and current are only shown). The servo of a running position test is read every 32 ms. Not saved. |
 | `scope_start` | `seconds` 0.1 to 3 (default 2) | The Plots page's 250 Hz capture: every control tick, the leader's angles and speeds, the target sent to PAR6 (while teleoperating) and the measured currents, into 56 bytes a sample from the heap. |
 | `scope_read` | `from`, `n` (45 at most) | The capture's state (`recording`, `done`, `idle`), and samples as base64 of int16 little-endian, `words` per sample: time in 0.1 ms, q[7] in 1e-4 rad, qd[7] in 1e-3 rad/s, sent target[6] in 1e-4 rad (-32768 = none), current[7] in mA. |
 | `bus_read` | `full` true / false | What the SyncRead covers every tick. Full (default): registers 56..70, so position, speed, voltage, temperature and current of every servo at 250 Hz (21-byte replies, ~2.2 ms of the bus). Short: 56..59, position and speed only; voltage, temperature and current then come from `servo_poll`. Not saved. |
 | `scope_free` | | Gives the capture's memory back. |
-| `bus_retry` | `on` true / false | A servo missing from the SyncRead is asked again on its own in the same tick (one per tick, that tick skips the slow read). On by default. |
+| `bus_retry` | `on` true / false | A servo missing from the SyncRead is asked again on its own in the same tick (one per tick, that tick skips the slow read). On by default. A servo that is gone (25 missed reads in a row) is not asked again. |
 | `servo_info` | `joint` optional | Reads every servo's register table (about 10 ms, between two control ticks): ID, firmware, model, mode, supply, temperature, position, torque limit (register 48), angle limits, and notes on anything that stands out. With `joint`, also that servo's raw registers 0..70 in hex. Used in `docs/bringup.md`. |
 
-`status` returns: the arm `name` ("" when unnamed), mode, fault, calibration flags, joint angles, TCP position and rpy, temperatures, J2 current,
-spring, Kt, signs, measured friction per joint (`friction_nm`), the joint ranges in use (`range_deg`), gravity
-scale, auto-rest, mA per unit, PAR6 host, stream target, `unsaved`, calibration progress (`calib`,
+`status` returns: the arm `name` ("" when unnamed), the `hand`, mode, fault, `model_ok` (the model self-test passed),
+`calibrated` (a zero on every joint), calibration flags, joint angles, TCP position and rpy, temperatures, J2 current,
+spring, Kt, signs (`dir`), measured friction per joint (`friction_nm`), the joint ranges in use (`range_deg`), gravity
+scale, `hold_friction`, auto-rest and its `idle_s`, mA per unit, `cur_reg_per_unit` (the present-current register per
+commanded unit), PAR6 host, stream target, `unsaved`, calibration progress (`calib`,
 `calib_joint`, `last_calib`, `last_calib_ok`, `calib_seq`); for teleoperation the stage (`teleop`), why it
 waits (`teleop_note`), the link phase and error, `link_stale` (state packets dropped as duplicates or late,
 command slots skipped because the leader target was old), `follower_deg` (the PAR6 pose in the RAFT's
 convention, or null), `engaged`, `hold`, `precision`, `locks`, `orient_lock`, `guide`, `offset_deg`,
-`offset_align`, the saved `settings`, the `buttons` (which are wired and which are pressed), and `replay`.
+`offset_align`, the saved `settings`, the `buttons` (which are wired and which are pressed), and `replay`. The keys
+named with their commands above are in it too: `joint_gravity`, `joint_damping`, `servo_test`, `missed`, `stop_deg`,
+`hold_position`, `pos_mask`, `hold_stiffness`, `link_rate_hz`, `link_mode` and `teleop_filter_hz`.
 
 ### Spring and behaviour
 
@@ -108,7 +113,9 @@ convention, or null), `engaged`, `hold`, `precision`, `locks`, `orient_lock`, `g
 | `set_name` | `name`: up to 20 of a-z, 0-9 and '-' (capitals are lowercased), `""` to remove it | Names the arm, so several arms on one network can be told apart: the web UI shows the name at once; after `save` and a restart the arm answers at raft-*name*.local (unnamed: raft-leader.local). Allowed at any time. |
 
 A calibration result takes effect at once. Use `save` to keep it across power cycles. Settings saved by an older
-firmware (blob versions 1 to 3) still load; the new fields start at their defaults.
+firmware (blob versions 1 to 3) still load; the new fields start at their defaults. Settings saved before 2026-12-01
+with the old trigger placeholders (`trigger_deg` open 0, closed 60 deg) get the new ones (open -40, closed 0 deg)
+when they load.
 
 If a sweep cannot follow its reference, for example because a sign is wrong, the firmware stops it and drops the
 arm to LIMP. Support the arm during every torque or spring calibration.
@@ -176,10 +183,15 @@ On the USB console a line that does not start with `{` is read as `command [argu
 | `gravity_scale 0.9` | `{"cmd": "gravity_scale", "value": 0.9}` |
 | `teleop_precision 0.3` | `{"cmd": "teleop_precision", "value": 0.3}` |
 | `teleop_start 192.168.1.20` | `{"cmd": "teleop_start", "host": "192.168.1.20"}` |
+| `stream 192.168.1.50` | `{"cmd": "stream", "host": "192.168.1.50"}` |
+| `set_name left` | `{"cmd": "set_name", "name": "left"}` |
 | `spring none` | `{"cmd": "spring", "type": "none"}` |
 
+`teleop_start`, `stream` and `set_name` take their argument as text, so an IP address works. For the other commands
+a number goes to `joint` (`calib_stop`, `calib_torque`, `servo_info`) or to `value`.
+
 `quiet` switches the 1 Hz status line off and on. Commands with several arguments, such as `move` or a full
-`spring`, need the JSON form.
+`spring`, need the JSON form. A line longer than 299 characters is refused with an error, not cut and run.
 
 ## Leader frame
 
@@ -228,14 +240,21 @@ Events: bit 0 move done, 1 move overridden by a hand, 2 auto-rest started, 3 fol
 ## Safety rules the firmware enforces
 
 - **Strict boot.** Torque goes off on every servo before anything else (an ESP32-only reset leaves the servos
-  powered with their last current), then all 7 must answer, or the firmware halts with torque off and keeps
-  naming the missing ones.
+  powered with their last current), then all 7 must answer within 10 s. If one does not, the firmware goes on with
+  torque off and the fault "servo J4 not answering at boot" (naming every missing one): torque and teleoperation are
+  refused until the fault is cleared, and after that while any servo has missed its last 10 reads. The network, the
+  web UI and network updates work meanwhile.
 - **Watchdog.** If the control task stalls for 2 s the ESP32 resets, and the boot switches torque off.
-- **Torque needs calibration.** Torque stays off until every joint has a zero and a sign, and the model self-test passed.
+- **Torque needs calibration.** Torque stays off until every joint has a zero (the directions are the design's) and the model self-test passed.
 - **Faults go limp.** With torque on, a servo that misses 50 reads in a row (200 ms; 6 during a calibration) or reaches
   75 deg C faults the arm to LIMP until `clear_fault`. Through shorter gaps the joint keeps its last angle with its
   speed taken as 0, and in Hold its last position goal (like the RCB runtime with old motor data: a warning at 10
   ticks, an error at 50). Limp, a missing servo only counts; torque is refused while one has missed its last 10 reads.
+- **Gone servos.** A servo that misses 25 reads in a row (100 ms) counts as gone: the 250 Hz control tick no longer
+  waits for its reply or retries it, and every 25th tick (100 ms) it waits for all seven again, to notice a servo that
+  comes back. If the control task does not sleep for 25 ticks in a row, it pauses 1 ms. The Arduino network events
+  run on core 0, not on the control task's core (`-DARDUINO_EVENT_RUNNING_CORE=0` in `platformio.ini`). So with the servo power off (the hard stop) or a dead servo, the
+  network still comes up at boot and the serial console keeps working.
 - **Derating.** Torque derates linearly from 60 deg C to 70 deg C.
 - **Calibration runaway.** A sweep that cannot follow its reference stops and goes limp.
 - **Settings guards.** Signs, Kt, the register unit, `load` and `defaults` change only in LIMP (see the table above).
@@ -249,4 +268,5 @@ Events: bit 0 move done, 1 move overridden by a hand, 2 auto-rest started, 3 fol
 - **Jump guard.** A PAR6 target that would jump more than 0.15 rad in one control tick (an encoder slip) puts the
   session in HELD; it needs a release and re-engage (or a realign) to continue.
 - **After an outage** the session waits for the operator (`teleop_resume` or the enable button), unless `auto_reclaim` is on.
-- **OTA.** An update switches torque off first.
+- **OTA.** An update switches torque off first. One that breaks off leaves the old firmware running and the arm
+  limp; torque can be switched on again.

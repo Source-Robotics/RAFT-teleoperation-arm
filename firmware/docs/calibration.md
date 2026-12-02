@@ -4,13 +4,17 @@ What the firmware needs to know about the real arm before it may apply torque, a
 bench. Everything runs on the ESP32. You type commands on the USB serial console (shorthand shown) or send the
 JSON form to TCP port 5000 (`docs/teleop_protocol.md`).
 
-The whole procedure was rehearsed in MuJoCo against servos with wrong zeros, flipped signs, torque constants
-off by 10 %, and a spring 10 % stiffer than configured (`tools/sim/calib_sim.cpp`). It recovered every value:
+The web UI's Calibrate page runs the same procedure in seven steps: its steps 1 to 5 are sections 1 to 5 here (1b is
+inside its step 1), its step 6 (Spring strength) is section 7, and its step 7 (Save and test) is section 8. Sections 6
+and 9 run from the Console only.
+
+The whole procedure was rehearsed in MuJoCo against servos with wrong zeros, torque constants off by 10 %, and a
+spring 10 % stiffer than configured (`tools/sim/calib_sim.cpp`); the joint directions are the design's (`kJointDir`).
+It recovered every value:
 
 | Quantity | Truth | Recovered |
 |---|---|---|
 | Encoder zeros, 7 joints | arbitrary, incl. near the tick wrap | exact |
-| Signs, 7 joints | +1 -1 +1 -1 +1 +1 -1 | exact |
 | J3 torque constant | 0.4854 Nm/A | 0.4857 Nm/A |
 | J2 torque constant | 0.3972 Nm/A | 0.3974 Nm/A |
 | Friction J2 / J3 | 0.020 Nm | 0.021 / 0.020 Nm |
@@ -22,12 +26,14 @@ friction and armature are estimates until the bench measures them.
 
 ## Before you start
 
-- **Servos.** All 7 answer: the firmware does not boot past the servo check otherwise.
+- **Servos.** All 7 answer. A servo missing at boot does not stop the boot: the arm comes up with torque off and the
+  fault "servo J4 not answering at boot" (naming every missing one). Press Clear fault (`clear_fault`) once all
+  seven answer.
 - **Model.** The boot log says `Model self-test: PASS`.
 - **Spring.** It can stay mounted. Steps 1 and 2 need no torque. The J2 sweep in step 6 runs with the upper arm near vertical, where the spring gives almost nothing, and the firmware subtracts that little from its model.
-- **Second pair of hands.** Steps 6 and 7 apply torque. Keep a hand near the arm.
+- **Second pair of hands.** Steps 5 to 7 apply torque. Keep a hand near the arm.
 
-`status` shows the progress at any time: `cal_flags` per joint (1 zero, 2 sign, 4 torque constant), the torque
+`status` shows the progress at any time: `cal_flags` per joint (1 zero, 2 direction, always set from the design, 4 torque constant, 8 measured range), the torque
 constants `kt`, the measured `cur_reg_per_unit`, and the last calibration message.
 
 ## What is stored where
@@ -38,7 +44,7 @@ constants `kt`, the measured `cur_reg_per_unit`, and the last calibration messag
 | The hand the handle is built for (`set_hand`, Settings, This arm): right or left | the stored settings below | no: how this arm is built |
 | The servo's current direction (`kCurrentSign` = -1: a positive goal current turns the HLS3606 toward lower encoder counts, measured on the first arm) | firmware, `src/main/control.h` | yes: a property of the servo model |
 | The servo's current register unit: 3.25 mA (not the vendor example's 6.5: with 6.5 the arm needed twice the model's current, while the datasheet Kt 0.441 Nm/A and the CAD masses fit 3.25), and the cap of 400 units = the 1.3 A stall current | default in `src/main/control.cpp`, stored per arm as `ma_per_unit` | yes |
-| Encoder zeros, torque constants and friction, current unit, ranges, spring, gravity scale, teleoperation settings, PAR6 address | the ESP32's flash: NVS namespace `raft`, key `cfg`, one 308-byte blob with a CRC, written by `save` | no: measured per arm |
+| Encoder zeros, torque constants and friction, current unit, ranges, spring, gravity scale, teleoperation settings, PAR6 address | the ESP32's flash: NVS namespace `raft`, key `cfg`, one 336-byte blob (version 4) with a CRC, written by `save` | no: measured per arm |
 
 The blob survives power-offs and firmware updates (a normal upload does not touch NVS; only a full flash erase
 does). It still has a direction field per joint for its layout, but the firmware always puts the design's direction
@@ -48,8 +54,9 @@ trigger servo goes into the other handle, so catch the trigger at its stop again
 ## 1. Zero at the mechanical stops (recommended)
 
 Every joint has a mechanical stop at a known angle, `kStopDeg` in `src/main/arm_design.h` (CAD convention, 0 in
-the standby pose; the trigger's stop is 39.63 deg past the pose where it is parallel to the handle's face). One
-joint at a time, limp:
+the standby pose; the trigger's stop is the handle's face: squeeze it flush against the face, where it reads 0.4 deg,
+and it opens toward negative angles). Where each stop is and how its angle was found, with CAD pictures:
+[`stops/`](stops/README.md). One joint at a time, limp:
 
 ```
 mode limp
@@ -61,9 +68,14 @@ than 10 ticks), and with the joint's fixed direction the stop angle gives the ze
 web UI's Calibrate page guides through the same steps. `{"cmd": "calib_stop", "joint": 3, "deg": 92.5}` uses a
 measured stop angle instead of the table.
 
-Each reply line says `stop: J1 zero 2970 ticks (stop at -136.28 deg)`. Afterwards the standby pose must read about
+Each reply line says `stop: J1 zero 2970 ticks (stop at -97.49 deg)`. Afterwards the standby pose must read about
 0 on every joint, and the 3D view must copy the real arm. If a joint turns the other way in the view, its servo is
 mounted differently from the design (`kJointDir`).
+
+An arm updated from firmware before 2026-12-01: J1's stop is now at -97.49 deg and the trigger's stop is the
+handle's face, so catch J1 and the trigger at their stops again and `save` (Calibrate step 1). The old trigger
+placeholders (open 0 deg, closed 60 deg) are converted to the new ones (open -40 deg, closed 0 deg) when the settings
+load.
 
 The test `tools/sim/test_app.cpp` runs it against seven servos with known zeros and recovers them all.
 
@@ -92,6 +104,9 @@ spring, measure its rate (`docs/spring_mount.md`) and give it in N/m.
 
 | Spring | Command |
 |---|---|
+| AliExpress 0.8 x 6 x 35 mm (the BOM's; rate estimated) | `{"cmd": "spring", "type": "cable", "k": 790, "a_mm": 13, "b_mm": 20}` |
+| AliExpress 0.8 x 6 x 40 mm (rate estimated) | `{"cmd": "spring", "type": "cable", "k": 660, "a_mm": 13, "b_mm": 20}` |
+| AliExpress 0.8 x 7 x 30 mm (rate estimated) | `{"cmd": "spring", "type": "cable", "k": 640, "a_mm": 13, "b_mm": 20}` |
 | Z-075NI | `{"cmd": "spring", "type": "cable", "k": 565, "a_mm": 13, "b_mm": 20}` |
 | Z-078AI | `{"cmd": "spring", "type": "cable", "k": 718, "a_mm": 13, "b_mm": 20}` |
 | Z-078I | `{"cmd": "spring", "type": "cable", "k": 824, "a_mm": 13, "b_mm": 20}` |
@@ -139,7 +154,7 @@ A joint needs at least 0.04 Nm of gravity load. J1 never carries load, and in th
 0.024 Nm, J5 0.032 Nm and J6 0.014 Nm, so the firmware refuses them. Their nominal 0.441 Nm/A is fine: a 10 %
 error there is about 3 mNm, well below the gearbox friction.
 
-The measured value is torque per register unit, so an error in the 6.5 mA per unit assumption ends up in Kt and
+The measured value is torque per register unit, so an error in the 3.25 mA per unit assumption ends up in Kt and
 cancels out. The sweep also measures the present-current register per commanded unit (`cur_reg_per_unit`).
 
 ## 7. Spring strength
@@ -178,7 +193,7 @@ save
 ```
 
 The reply lists the measured ranges. Joints moved through less than 10 deg keep their defaults (J2 -105..130 and
-J3 -75..150 deg from the CAD, +-180 deg for the others). The ranges are stored 2 deg inside the ends; they clamp
+J3 -75..150 deg from the CAD, the trigger -90..0 deg, +-180 deg for J1, J4, J5 and J6). The ranges are stored 2 deg inside the ends; they clamp
 move targets and place the haptic barriers (`docs/teleop_protocol.md`, `barriers_always`). It ends by itself after
 3 minutes.
 
@@ -191,7 +206,6 @@ only while the arm is limp: a sign flipped while gravity compensation runs would
 |---|---|
 | `not calibrated: capture every joint at its stop (calib_stop), or calib_zero` | Torque needs a zero on every joint first (step 1). |
 | `zero: joint N moved by M ticks while sampling` | Hold the arm still, or use the jig. |
-| `direction: the joint was not turned within 15 s` | Start again and turn sooner. |
 | `torque: joint N carries only X Nm here` | Pose that joint's link nearer horizontal, or skip it. |
 | `spring: tilt the upper arm at least 40 deg` | Move J2 further from vertical. |
 | `sweep: the joint did not follow ... stopped and let go` | The arm went limp. Usually a servo mounted the other way round than `kJointDir` says (the 3D view turns that joint against the real one). A blocked joint gives the same message. |

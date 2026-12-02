@@ -12,6 +12,11 @@
 // tick uses ~2 ms of the bus and ~1 ms of CPU. (The old driver's byte-by-byte reads made it look like 21 us per byte.)
 // A servo that does not answer costs no time: its reply is simply missing at the next tick. The positions are the ones
 // the servos sent during the previous tick, about as old as with a blocking read at the start of the tick.
+// A servo that misses kGoneAfter reads in a row (its supply off, a dead lead) counts as gone: collectSync no longer waits
+// for its reply and the retry skips it; every kProbeEvery-th read waits for all seven again, so a servo that comes back
+// is seen within 100 ms. Waiting for silent servos until the deadline and then retrying one made a tick longer than
+// 4 ms, so the control task never slept and starved the lower-priority tasks on its core: the serial console and the
+// Arduino network events (2026-12-01).
 // It fills the portable RawServoState (servo_types.h); zero, sign and units are applied by the App.
 // ESP32 / Arduino only (the PC simulator models the bus in tools/sim/sim_core.h instead).
 #pragma once
@@ -112,6 +117,9 @@ private:
     void pump();                             // move what came in into rx_
     void record(uint8_t seen);               // the diagnostics of one collected SyncRead
     uint8_t readLen() const { return full_ ? 15 : 4; }
+    static constexpr uint16_t kGoneAfter = 25;      // missed reads in a row: 100 ms
+    static constexpr uint32_t kProbeEvery = 25;     // reads: wait for the gone ones too, every 100 ms
+    bool gone(int i) const { return gap_[i] >= kGoneAfter; }
     void parseReply(const uint8_t* d, int i, RawServoState& r, uint8_t len) const;
     bool retryOne(uint8_t& seen, RawServoState& r);
 
@@ -140,6 +148,7 @@ private:
     bool haveClean_ = false, traced_ = false;
     volatile uint32_t traceLeft_ = 0;
     uint32_t sentUs_ = 0;
+    uint32_t collects_ = 0;                  // collectSync calls (the probe of the gone servos)
     portMUX_TYPE mux_ = portMUX_INITIALIZER_UNLOCKED;
 };
 

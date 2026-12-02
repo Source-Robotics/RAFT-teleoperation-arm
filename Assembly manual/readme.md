@@ -8,10 +8,15 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
 ## Before you start
 
 - **Print the 12 parts** with the settings in the [print table](../3D%20print%20files/RAFT%20Teleop%20Arm%20Print%20Table%20-%20Sheet1.pdf),
-  and remove all support material: Base, Housing, Base lid, Shoulder and its lid, Upper arm, Elbow and its lid, Lower
-  arm, Wrist, Gripper handle, Gripper trigger. The firmware's gravity model expects the masses in that table.
-  The print table and the 3MF bundles in [`3D print files`](../3D%20print%20files) still have the Base, Shoulder and
-  Upper arm from before the 2026-11-29 redesign (no Housing); the new files follow.
+  and remove all support material: Electronics case and its lid, Base, Shoulder and its lid, Upper arm, Elbow and its
+  lid, Lower arm, Wrist, Gripper handle, Gripper trigger. The firmware's gravity model expects the masses in that
+  table, and they hold for the parts of 2026-12-02. The table still calls the Electronics case "Base" and its lid
+  "Base lid"; the Base under the case is not in it: print it with the same settings (it does not move, so its mass
+  does not matter). The [STEP files](../STEP%20files) are up to date (2026-12-02); the two 3MF bundles in
+  [`3D print files`](../3D%20print%20files) are older and hold seven parts: the Elbow and its lid, the Lower arm and
+  the Wrist as they are now, and the Shoulder, its lid and the Upper arm as they were before the redesign. Until new
+  bundles follow, print the Electronics case and its lid, the Base, the Shoulder and its lid, the Upper arm, the
+  Gripper handle and the Gripper trigger from the STEP files.
 - **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. It is easiest to
   set them before they go into the arm: follow [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids),
   one servo at a time, then put a label with its joint on each servo.
@@ -31,7 +36,7 @@ Every joint is built the same way:
 
 | Joint | Servo ID | Servo sits in | Its horn carries |
 |---|---|---|---|
-| J1 | 0 | Base | Shoulder |
+| J1 | 0 | Electronics case | Shoulder |
 | J2 | 1 | Shoulder | Upper arm (lower end) |
 | J3 | 2 | Elbow | Upper arm (upper end): the elbow turns about it |
 | J4 | 3 | Elbow | Lower arm |
@@ -39,16 +44,18 @@ Every joint is built the same way:
 | J6 | 5 | Wrist | Gripper handle |
 | J7 | 6 | Gripper handle | Gripper trigger |
 
-**Stop screws.** Each joint has a mechanical stop: an M3 × 8 screw that the neighbouring part runs into at the
-joint's limit. The firmware knows the angle of every stop (`firmware/src/main/arm_design.h`), and the calibration
-captures each joint's zero against it. So:
+**Stop screws.** Each joint has a mechanical stop at the end of its range. J1 stops on a block of the Electronics case and the
+trigger against the handle's face; the other joints stop where a part runs into its neighbour or into one of the four
+M3 × 8 stop screws (steps 2b, 4a, 5b and 6b). Where each stop is: [`firmware/docs/stops/`](../firmware/docs/stops/README.md).
+The firmware knows the angle of every stop (`firmware/src/main/arm_design.h`), and the calibration captures each
+joint's zero against it. So:
 - Screw every stop screw fully home before the calibration, and leave it that way.
 - A stop screw that sits differently moves that joint's zero. If you replace or loosen one, capture that joint's zero
   again.
 
 **Any horn angle works:** the calibration at the stops finds each joint's zero after assembly. Assemble in or near
 the **standby pose**, as in the picture above: upper arm vertical, forearm level and pointing forward, wrist
-straight, trigger parallel to the handle's face.
+straight, trigger flush against the handle's face.
 
 **In the pictures:**
 
@@ -65,10 +72,10 @@ A see-through part has a servo going into it. A part drawn away from the arm goe
 
 ## Steps
 
-### 1. J1 servo into the Base
+### 1. J1 servo into the Electronics case
 
-Fit the J1 servo (ID 0) into the Base with its 4 screws, then its horn onto the output with the horn screw. Lead the
-servo's cable down under the Base, where the ESP32-POE2 goes in step 9.
+Fit the J1 servo (ID 0) into the Electronics case with its 4 screws, then its horn onto the output with the horn
+screw. Lead the servo's cable down under the Electronics case, where the ESP32-POE2 goes in step 9.
 
 ![Step 1](images/01_base.png)
 
@@ -142,26 +149,26 @@ arm's mirror image. Every other part, and the J6 stop screw (step 6b), stay as t
 plane. The trigger servo then sits the other way round in its pocket. In the web UI, set Settings, This arm, Handle
 to Left hand, then catch the trigger at its stop again (Calibrate).
 
-### 9. Electronics under the Base
+### 9. ESP32-POE2 and Base
 
-**9a.** Lay the arm on its side, so you can reach under the Base. Fix the ESP32-POE2 under the Base with 4 × M3 × 8,
-its parts facing down and its Ethernet jack toward the back of the arm. The screws go up through the board's four
-mounting holes and cut their thread in the Base's holes.
+**9a.** Lay the arm on its side, so you can reach under the Electronics case. Fix the ESP32-POE2 under it with
+4 × M3 × 8, its parts facing down and its Ethernet jack toward the back of the arm. The screws go up through the
+board's four mounting holes and cut their thread in the Electronics case's holes.
 
 ![Step 9a](images/09_esp32.png)
 
 Now wire the board, while it is open: EXT1 to the TTLinker and the switch, the TTLinker to J1's servo cable (see
 [Wiring](#wiring)).
 
-**9b.** Put the Housing under the Base and fix it with 4 × M3 × 8 from above: through the four holes in the corners
-of the Base's floor into the Housing's walls. The Housing is open at the front and at the back, where the network
-cable plugs into the board.
+**9b.** Put the Base under the Electronics case and fix it with 4 × M3 × 8 from above: through the four holes in the
+corners of the Electronics case's floor into the Base's walls. The arm stands on the Base. It is open at the front
+and at the back, where the network cable plugs into the board.
 
 ![Step 9b](images/09b_housing.png)
 
-### 10. Base lid
+### 10. Electronics lid
 
-Close the Base with its lid and 4 × M3 × 8.
+Close the Electronics case with its lid and 4 × M3 × 8.
 
 ![Step 10](images/10_base_lid.png)
 
@@ -183,6 +190,9 @@ variant on USB and the power budget are in [bring-up step 2](../firmware/docs/br
 
 - **Power off.** Plug and unplug servo cables only with the servo switch off.
 - **Servo plug.** 5264 3-pin: pin 1 GND, pin 2 Vcc, pin 3 signal.
+- **Chaining the servos.** Each HLS3606M has a single lead. The servos are chained with three of the breakout
+  (splitter) boards that come in the servos' boxes; each needs one more 5264-type 3-pin connector soldered on before
+  use (BOM).
 - **Slack at every joint.** Leave enough cable at each joint that it does not pull when the joint turns from stop to
   stop.
 - **Connectors fully home.** Every connector must click fully home. A loose plug or a poor crimp on the signal wire
@@ -197,9 +207,10 @@ variant on USB and the power budget are in [bring-up step 2](../firmware/docs/br
 3. **Zero at the stops.** Capture each joint at its mechanical stop once
    ([bring-up step 8](../firmware/docs/bringup.md#8-zero-at-the-stops)). Redo a joint only when its servo, its horn or
    its stop screw was taken off.
-4. **Spring (optional).** The J2 counterbalance: [`firmware/docs/spring_mount.md`](../firmware/docs/spring_mount.md).
+4. **Spring.** The J2 counterbalance, needed when the servos run from +5VP (PoE), optional with a separate supply
+   ([bring-up 2.6](../firmware/docs/bringup.md#26-power-budget-on-5vp)): [`firmware/docs/spring_mount.md`](../firmware/docs/spring_mount.md).
 
 The pictures are rendered from the arm's 3D model (the simulators' model in `firmware/tools/sim/model`) by
 [`tools/render_assembly.py`](../tools/render_assembly.py). Run it again after a CAD change. The ESP32-POE2 is part of
-the Base's model. The model has no screws for the board, the Housing or the Base lid: the tool draws their M3 × 8 at
-the holes in the CAD.
+the base's model. The model has no screws for the board, the Base or the Electronics lid: the tool draws their M3 × 8
+at the holes in the CAD.

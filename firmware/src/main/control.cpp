@@ -75,8 +75,10 @@ ControlConfig defaultControlConfig()
     c.joint[1].qMaxRad = 130.0f * kPi / 180.0f;
     c.joint[2].qMinRad = -75.0f * kPi / 180.0f;
     c.joint[2].qMaxRad = 150.0f * kPi / 180.0f;
+    // the trigger opens toward negative angles; 0 is just short of its stop, the handle's face (+0.4 deg, arm_design.h).
+    // Nothing on the handle stops it opening before -120 deg (mesh sweep, 2026-12-01).
     c.joint[6].qMinRad = -0.5f * kPi;
-    c.joint[6].qMaxRad = 0.5f * kPi;
+    c.joint[6].qMaxRad = 0.0f;
     c.gravityScale = 1.0f;
     c.holdFriction = 0.0f;   // the model as it is; a new arm's stored settings start at kBenchHoldFriction (config_store)
     c.moveStiffness = 1.0f;

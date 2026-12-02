@@ -16,7 +16,7 @@ The page is built like an engineering tool, in the Source Robotics colours, ligh
 
 Plots and Health use the whole width: they replace the 3D view, so the page asks for 5 live frames a second while one is open.
 
-LIMP and the Esc key switch the torque off from anywhere. With the search box or a confirmation open, Esc first closes it, so dismissing a box never drops the arm; the next Esc goes limp.
+LIMP and the Esc key switch the torque off from anywhere. With the search box or a confirmation open, Esc first closes it, so dismissing a box never drops the arm; the next Esc goes limp. The LIMP button stays clickable while a box is open.
 
 The 3D view shows the real arm live: the CAD meshes, reduced to 20,000 triangles, drawn with WebGL at the joint
 angles the firmware reports, moved by the same forward kinematics the firmware uses. Drag to turn it, right-drag
@@ -46,7 +46,7 @@ The longer explanations sit behind the (?) on each card; Settings, Display shows
 |---|---|
 | Drive | Mode (Limp, Gravity, Hold), gravity compensation and friction compensation (holding), Hold stiffness and the servos' own position mode, per joint the gravity factor and damping, move to a pose with sliders and a speed, standby and rest poses. |
 | Teleop | PAR6 host, start and stop, the stage (WAIT_PAIRED, ALIGNING, CLAIMING, COUPLED, HELD, REALIGNING, LOST) as four steps and the session's note (why it waits, e.g. "J3: PAR6 is at 160.0 deg, RAFT reaches -75..150 deg"), a large Hold PAR6 / Release hold button (a clutch in the page), Realign (removes the offset), Resume after a lost link, coupling with an offset when PAR6 is outside RAFT's range. The link (Real RTI at 250 Hz, or SOFT_RTI at 50, 25 or 10 Hz), a low-pass filter on the targets sent, link errors, coupling error, offset, engaged, the handle buttons, dropped packets. Assist: precision (0.05 to 1), joint locks J1 to J6, the wrist-centre guide (horizontal plane, plane across the tool axis, line along the tool axis, vertical line), orientation lock, PAR6's live t_ext, gripper position and the passivity credit. Where the UDP leader stream goes. |
-| Calibrate | Seven steps that tick themselves off from the arm's state, with live progress while a calibration runs: zero at the stops, the fixed directions, the spring, save, first torque, spring strength (with a spring), save and test. The torque constants come from the datasheet and the joint ranges from the design, so neither is measured here (`calib_torque` and `calib_range` still work from the Console). |
+| Calibrate | Seven steps that tick themselves off from the arm's state, with live progress while a calibration runs: zero at the stops (while that step is open, an amber see-through copy of the parts the chosen joint moves shows its way to the stop in the 3D view, on a loop; "Show only the amber arm" hides the real arm meanwhile), the fixed directions, the spring, save, first torque, spring strength (with a spring), save and test. The torque constants come from the datasheet and the joint ranges from the design, so neither is measured here (`calib_torque` and `calib_range` still work from the Console). |
 | Servos | The servo position test (one servo in its own position mode, jogged with a slider, with its live position, current, torque, temperature and supply), the servo register tables (`servo_info`) with plain-language notes and raw registers, and Kt per joint. |
 | Settings | Save, reload or reset the settings (save is refused while teleoperation, a calibration, a move or a replay runs), the arm's name (header, tab title and raft-*name*.local), the hand the handle is built for (right or left: the 3D view draws the left-hand handle and trigger mirrored, the grip out to the arm's other side), teleoperation and haptics (reclaim by itself after an outage, require the enable button, passivity damper, barriers outside teleoperation, contact-force gain, sign and deadband, friction compensation while moving, trigger and gripper travel), auto-rest, the current register unit, theme, live rate, explanations on every card. |
 | Plots | A 250 Hz capture of 2 s recorded on the arm (`scope_start`): one joint's angle, speed, measured current or torque raw, through two filter cutoffs computed in the page with the firmware's own target filter, and the target really sent to PAR6, with each filter's measured lag. The live 30 s chart from the frames (angles, speeds, tool point, currents, torques, voltages, temperatures) is the Live plot tab under the 3D view. |
@@ -60,7 +60,7 @@ RAM structures. With a page open:
 
 | Item | Cost |
 |---|---|
-| Page download | 53 kB gzipped, plus 86 kB for the arm model, once; later loads are answered with "not modified" |
+| Page download | 53 kB gzipped, plus 85 kB for the arm model (`web/arm.bin` gzipped, 84,565 bytes), once; later loads are answered with "not modified" |
 | Live data | the 288-byte leader frame at 20 frames/s by default (5 to 50 in Settings), about 6 kB/s; 5 a second while Plots or Health is open |
 | Status | about 1.9 kB, only when something in it changes (a setting, the mode, a stage, a text: checked 10 times a second), and every 5 s regardless |
 | Health | one 180-byte binary message a second: loop timing, CPU load, memory, network counters, missed reads per servo |
@@ -98,7 +98,7 @@ ESP32 sends:
 
 | Message | Meaning |
 |---|---|
-| `{"t":"hello","r":{...}}` | once: firmware, DH model, gripper hinge, joint limits, rest pose, spring presets, and `sys` (why the ESP32 last started, clock, address, host name) |
+| `{"t":"hello","r":{...}}` | once: firmware, DH model, gripper hinge, joint limits, rest pose, spring presets, and `sys` (why the ESP32 last started, clock, address, host name, `board`: the Olimex board the Ethernet was set up for) |
 | `{"t":"s","r":{...}}` | the status: when it changes (`"status": "change"`) or a number of times a second (`status_hz`) |
 | `{"t":"r","id":N,"r":{...}}` | the reply to command N |
 | binary, 288 bytes, starts "RAFT" | the leader frame, version 2 (layout in `docs/teleop_protocol.md` and `src/main/leader_frame.h`) |
@@ -112,9 +112,9 @@ status twice a second until it says otherwise. `{"cmd":"ping"}` answers
 On the arm the status carries a `sys` object, for scripts and `GET /api/status`: `uptime_s`, `reset` (why the ESP32 last
 started), `cpu_mhz`, `cpu_load` (percent per core, from the idle tasks), `loop` (the last one-second window:
 `seq`, `target_hz`, `hz`, `period_us` [min, mean, max], `jitter_us`, `work_us`, `read_us`, `lock_us`, `app_us`, `write_us`
-[mean, max], `overruns` and `failed_reads` [last second, since start]), `heap` (`free`, `min`, `largest`,
-`size`), `stack_free` per task in bytes, and `net` (`ip`, `link_mbps`, `full_duplex`, `web_clients`,
-`tcp_clients`, `web_frames`, `udp_frames`). web_sim sends its own loop timing and network counts. The page reads the
+[mean, max], `overruns` and `failed_reads` [last second, since start]), `heap` (`free`, `min`, `size`, and `largest`:
+the largest free internal block, read at most every 10 s), `stack_free` per task in bytes, and `net` (`ip`,
+`link_mbps`, `full_duplex`, `web_clients`, `tcp_clients`, `web_frames`, `udp_frames`). web_sim sends its own loop timing and network counts. The page reads the
 same figures from the health message, and the missed reads and PAR6's dropped packets too, which change every tick.
 
 ## Changing the page
@@ -144,7 +144,7 @@ shows the stick arm, because a page opened from disk may not read `arm.bin`.
 
 | `--tris` | Triangles written | arm.bin gzipped | Look |
 |---|---|---|---|
-| 22,000 (default) | 21,508 | 84 kB | indistinguishable from the CAD at normal zoom |
+| 22,000 (default) | 21,508 | 85 kB (84,565 bytes) | indistinguishable from the CAD at normal zoom |
 | 30,000 | 23,784 | 96 kB | same |
 | 40,000 | 26,994 | 113 kB | same |
 | 93,890 (the CAD's count) | 46,748 | 188 kB | same; the screws stay decimated |
@@ -172,7 +172,7 @@ on the PC, against the MuJoCo arm and an emulated PAR6. Start it and open http:/
 The simulated servos have unknown zeros and torque constants 10 % off, like real ones, and the design's directions. A simulated
 hand stands in for the person at the bench, and the simulator card in the 3D view controls it:
 - **Holding.** It holds the arm whenever the arm is limp, and lets go when torque comes on.
-- **Calibration.** During zero calibration it puts the arm in the zero pose, and during direction calibration it turns the joint.
+- **Calibration.** During zero calibration (`calib_zero`) it puts the arm in the zero pose.
 - **Pulling.** "Drag pulls the arm" or Shift-drag pulls the arm by its tool point. In gravity mode the arm floats along. In Hold mode, a pull of more than 8° hands the arm back to gravity.
 
 Teleop works with any host name, against an emulated PAR6 whose follower tracks the leader. Its J2 meets a

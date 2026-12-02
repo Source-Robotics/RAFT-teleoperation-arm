@@ -30,6 +30,6 @@ jobs:
           key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
       - name: Install PlatformIO Core
         run: pip install "platformio==6.2.0"      # the version this firmware was built with
-      - name: Build env:main
+      - name: Build env:main and env:main_poe2
         working-directory: firmware
-        run: pio run -e main
+        run: pio run -e main -e main_poe2      # the first arm's ESP32-PoE and the ESP32-POE2 of the BOM

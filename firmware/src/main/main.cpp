@@ -4,8 +4,9 @@
 //   core 0  network task: Ethernet services (net.cpp), web UI on port 80 (web_server.cpp), PAR6 link
 //           (App::networkTick), leader stream
 //   loop()  serial console (the same JSON commands as TCP 5000, plus a shorthand) and a 1 Hz status line
-// One mutex around every App call. Strict boot: all 7 servos must answer, there is no bypass;
-// torque goes off before the first check (boot.cpp). The control task is on the task watchdog: if it stalls
+// One mutex around every App call. Strict boot: torque goes off before the first check (boot.cpp); a servo that
+// does not answer within 10 s is a fault, so torque and teleoperation stay refused until every servo answers and
+// the fault is cleared, while the network still comes up to show it. The control task is on the task watchdog: if it stalls
 // for 2 s the ESP32 resets, and the boot sequence switches the torque off again.
 // Saving to flash and servo_info run outside the App lock and only while the arm is quiet (App::prepareSave,
 // App::maintenanceAllowed).
@@ -335,15 +336,23 @@ protected:
         const raft::LoopReport r = loopReport();
         char loop[420];
         if (!raft::formatLoopReport(r, loop, sizeof(loop))) loop[0] = '\0';
+        // The largest free internal block, to tell a fragmented heap from a full one (the network stalled after 50 min
+        // on 2026-12-01 with 136 kB free). The walk runs with this core's interrupts off, so at most every 10 s.
+        static uint32_t largest = 0, largestMs = 0;
+        if (!largest || millis() - largestMs >= 10000) {
+            largest = (uint32_t)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            largestMs = millis();
+        }
         const int n = snprintf(out, cap,
                                "\"uptime_s\": %lu, \"reset\": \"%s\", \"cpu_mhz\": %lu, \"cpu_load\": [%.0f, %.0f], \"loop\": {%s}, "
-                               "\"heap\": {\"free\": %u, \"min\": %u, \"size\": %u}, "
+                               "\"heap\": {\"free\": %u, \"min\": %u, \"size\": %u, \"largest\": %u}, "
                                "\"stack_free\": {\"control\": %u, \"network\": %u, \"loop\": %u}, "
                                "\"net\": {\"ip\": \"%s\", \"link_mbps\": %d, \"full_duplex\": %s, \"web_clients\": %d, \"tcp_clients\": %d, "
                                "\"web_frames\": %lu, \"udp_frames\": %lu}",
                                (unsigned long)(millis() / 1000), resetReason(), (unsigned long)getCpuFrequencyMhz(), (double)r.cpuLoad[0],
                                (double)r.cpuLoad[1], loop, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(),
-                               (unsigned)g_heapSize, g_controlTask ? (unsigned)uxTaskGetStackHighWaterMark(g_controlTask) : 0u,
+                               (unsigned)g_heapSize, (unsigned)largest,
+                               g_controlTask ? (unsigned)uxTaskGetStackHighWaterMark(g_controlTask) : 0u,
                                g_networkTask ? (unsigned)uxTaskGetStackHighWaterMark(g_networkTask) : 0u, (unsigned)g_loopStackFree,
                                raft::net::up() ? raft::net::ip() : "down", raft::net::linkMbps(), raft::net::fullDuplex() ? "true" : "false",
                                server ? server->wsClients() : 0, raft::net::clients(), server ? (unsigned long)server->framesSent() : 0ul,
@@ -434,9 +443,16 @@ void controlTask(void*)
     timerAttachInterrupt(g_tickTimer, &onTickTimer, true);
     timerAlarmWrite(g_tickTimer, raft::kControlPeriodUs, true);
     timerAlarmEnable(g_tickTimer);
+    uint32_t awake = 0;                    // ticks in a row that found the next wake-up already pending
     for (;;) {
         // more than one pending: the last tick ran past a timer period (an overrun); its catch-up ticks are dropped
+        const uint32_t tWait = micros();
         const uint32_t pending = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
+        // Starvation guard: at priority 20 this task shares core 1 with the Arduino loop (serial console, priority 1)
+        // and the Arduino network events (unless built on core 0). A tick that never sleeps gives them nothing, so
+        // after 25 ticks in a row without sleeping, pause 1 ms (servo_bus.h: silent servos once did this).
+        awake = micros() - tWait < 50 ? awake + 1 : 0;
+        if (awake >= 25) { awake = 0; vTaskDelay(1); }
         const bool late = pending != 1;
         const uint32_t t0 = micros();
         stats.wake(t0, late);
@@ -567,6 +583,19 @@ void onOtaStarting()
     g_app->handleCommand("{\"cmd\": \"mode\", \"mode\": \"limp\"}", r, sizeof(r), nowS(), nullptr);
 }
 
+// An update that broke off leaves the old firmware running: let torque come back (it stayed off for good before,
+// until a restart, while the web UI could show Gravity). Limp first, so a mode accepted during the transfer (the serial
+// console still takes commands) does not switch on the moment the update fails.
+void onOtaFailed()
+{
+    {
+        AppLock l;
+        char r[160];
+        g_app->handleCommand("{\"cmd\": \"mode\", \"mode\": \"limp\"}", r, sizeof(r), nowS(), nullptr);
+    }
+    g_otaActive = false;
+}
+
 void onNetworkUp()
 {
     if (!g_transport.begin()) Serial.println("PAR6 link transport: could not bind UDP 30002");
@@ -601,19 +630,28 @@ void serialCommand(char* line)
     while (n && line[n - 1] == ' ') line[--n] = '\0';
     if (!n) return;
     if (!strcmp(line, "quiet")) { g_quiet = !g_quiet; Serial.printf("status line %s\n", g_quiet ? "off" : "on"); return; }
-    char json[200];
+    char json[340];                 // a shorthand line (up to 299 characters) plus its JSON frame
     const char* cmd = line;
     if (line[0] != '{') {
         char* arg = strchr(line, ' ');
         if (arg) { *arg++ = '\0'; while (*arg == ' ') ++arg; }
         if (!arg || !*arg) {
             snprintf(json, sizeof(json), "{\"cmd\": \"%s\"}", line);
-        } else if ((arg[0] >= '0' && arg[0] <= '9') || arg[0] == '-' || arg[0] == '.') {
-            const bool joint = !strcmp(line, "calib_stop") || !strcmp(line, "calib_torque") || !strcmp(line, "servo_info");
-            snprintf(json, sizeof(json), "{\"cmd\": \"%s\", \"%s\": %s}", line, joint ? "joint" : "value", arg);
         } else {
-            const char* key = !strcmp(line, "mode") ? "mode" : (!strcmp(line, "spring") ? "type" : "host");
-            snprintf(json, sizeof(json), "{\"cmd\": \"%s\", \"%s\": \"%s\"}", line, key, arg);
+            // the key each shorthand fills; a text argument even when it starts with a digit (an IP address)
+            const char* key = !strcmp(line, "mode") ? "mode"
+                            : !strcmp(line, "spring") ? "type"
+                            : !strcmp(line, "set_name") ? "name"
+                            : (!strcmp(line, "teleop_start") || !strcmp(line, "stream")) ? "host" : nullptr;
+            const bool number = (arg[0] >= '0' && arg[0] <= '9') || arg[0] == '-' || arg[0] == '.';
+            if (key) {
+                snprintf(json, sizeof(json), "{\"cmd\": \"%s\", \"%s\": \"%s\"}", line, key, arg);
+            } else if (number) {
+                const bool joint = !strcmp(line, "calib_stop") || !strcmp(line, "calib_torque") || !strcmp(line, "servo_info");
+                snprintf(json, sizeof(json), "{\"cmd\": \"%s\", \"%s\": %s}", line, joint ? "joint" : "value", arg);
+            } else {
+                snprintf(json, sizeof(json), "{\"cmd\": \"%s\", \"host\": \"%s\"}", line, arg);
+            }
         }
         cmd = json;
     }
@@ -672,18 +710,25 @@ void setup()
 
     Serial.println("Waiting for all servos...");
     const uint8_t missing = raft::strictBoot(bootBus, 10000, 500);
+    // Strict boot: missing servos are a fault (below), so torque and teleoperation stay refused, but the boot goes
+    // on with torque off: the network comes up, the web UI and the console name the missing servos, and network
+    // updates still work. The control task keeps reading every servo, so one that answers later shows up at once.
+    char bootFault[64] = "";
     if (missing) {
-        // Strict boot: halt with torque off and keep saying what is missing.
-        for (;;) {
-            bootBus.torqueOffAll();
-            Serial.print("BOOT HALTED: not all servos answer. Missing:");
-            for (int i = 0; i < raft::kNumJoints; i++)
-                if (missing & (1u << i)) { Serial.print(' '); Serial.print(JOINTS[i].name); Serial.print(" (ID "); Serial.print(g_ids[i]); Serial.print(')'); }
-            Serial.println();
-            delay(2000);
+        Serial.print("NOT ALL SERVOS ANSWER. Missing:");
+        int n = snprintf(bootFault, sizeof(bootFault), "servo");
+        for (int i = 0; i < raft::kNumJoints; i++) {
+            if (!(missing & (1u << i))) continue;
+            Serial.print(' '); Serial.print(JOINTS[i].name); Serial.print(" (ID "); Serial.print(g_ids[i]); Serial.print(')');
+            if (n > 0 && n < (int)sizeof(bootFault)) n += snprintf(bootFault + n, sizeof(bootFault) - (size_t)n, " J%d", i + 1);
         }
+        if (n > 0 && n < (int)sizeof(bootFault)) snprintf(bootFault + n, sizeof(bootFault) - (size_t)n, " not answering at boot");
+        Serial.println();
+        Serial.println("Going on with torque OFF and a fault: torque and teleop stay refused until every servo answers "
+                       "and the fault is cleared (clear_fault). The network starts, so the web UI shows this too.");
+    } else {
+        Serial.println("All servos online, torque OFF.");
     }
-    Serial.println("All servos online, torque OFF.");
 
     if (ENABLE_BUTTON_PIN >= 0) pinMode(ENABLE_BUTTON_PIN, INPUT_PULLUP);
     if (CLUTCH_BUTTON_PIN >= 0) pinMode(CLUTCH_BUTTON_PIN, CLUTCH_BUTTON_PIN >= 34 ? INPUT : INPUT_PULLUP);   // GPIO34-39: no internal pull-up
@@ -692,6 +737,7 @@ void setup()
     static raft::App app(g_storage, g_transport);
     g_app = &app;
     app.begin(nowS(), g_modelOk);
+    if (bootFault[0]) app.reportFault(bootFault);
     app.setButtonPresence(ENABLE_BUTTON_PIN >= 0, CLUTCH_BUTTON_PIN >= 0);
     Serial.printf("Settings: %s, %s\n", raft::fullyCalibrated(app.config()) ? "calibrated" : "NOT calibrated (see docs/calibration.md)",
                   g_modelOk ? "model OK" : "MODEL SELF-TEST FAILED: torque stays off");
@@ -708,7 +754,7 @@ void setup()
     webBridge.server = g_web;
     g_webBridge = &webBridge;
 
-    const raft::net::Callbacks cb = {onCommand, onLeaderFrame, onOtaStarting, onNetworkUp};
+    const raft::net::Callbacks cb = {onCommand, onLeaderFrame, onOtaStarting, onNetworkUp, onOtaFailed};
     raft::armHostname(app.config().armName, g_hostname, sizeof(g_hostname));
     raft::net::begin(g_hostname, cb);
     Serial.printf("Ethernet set up for the Olimex %s\n", raft::net::board());
@@ -731,12 +777,21 @@ void loop()
 {
     static char line[300];
     static size_t n = 0;
+    static bool over = false;                       // the line did not fit: refused, not cut and run
     static uint32_t lastStatus = 0;
     while (Serial.available() > 0) {
         const int c = Serial.read();
         if (c == '\r') continue;
-        if (c == '\n') { line[n] = '\0'; serialCommand(line); n = 0; continue; }
+        if (c == '\n') {
+            line[n] = '\0';
+            if (over) Serial.printf("{\"ok\": false, \"error\": \"line too long: at most %u characters\"}\n", (unsigned)(sizeof(line) - 1));
+            else serialCommand(line);
+            n = 0;
+            over = false;
+            continue;
+        }
         if (n < sizeof(line) - 1) line[n++] = (char)c;
+        else over = true;
     }
     if (millis() - lastStatus >= 1000) {
         lastStatus = millis();

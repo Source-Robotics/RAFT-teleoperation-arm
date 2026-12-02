@@ -12,8 +12,12 @@ namespace {
 const float kRadToDeg = 57.2957795f;
 
 struct SpringPreset { const char* name; const char* shop; float k, aMm, bMm; };
-// docs/spring_mount.md: federnshop set on the a = 13 / b = 20 mount, Springs Online on 16 / 27
+// docs/spring_mount.md: the AliExpress (BOM) and federnshop springs on the a = 13 / b = 20 mount, Springs Online on
+// 16 / 27. The AliExpress rates are estimates for stainless (the listing gives none): calib_spring corrects them.
 const SpringPreset kSprings[] = {
+    {"0.8 x 6 x 35 mm (BOM)", "AliExpress", 790.0f, 13.0f, 20.0f},
+    {"0.8 x 6 x 40 mm", "AliExpress", 660.0f, 13.0f, 20.0f},
+    {"0.8 x 7 x 30 mm", "AliExpress", 640.0f, 13.0f, 20.0f},
     {"Z-075NI", "federnshop", 565.0f, 13.0f, 20.0f},
     {"Z-078AI", "federnshop", 718.0f, 13.0f, 20.0f},
     {"Z-078I", "federnshop", 824.0f, 13.0f, 20.0f},

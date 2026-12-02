@@ -4,7 +4,6 @@
 #include <ArduinoOTA.h>
 #include <ESPmDNS.h>
 #include <ETH.h>
-#include <esp32-hal-psram.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <lwip/sockets.h>
@@ -29,6 +28,7 @@ struct Client {
     WiFiClient sock;
     char line[512];
     size_t len = 0;
+    bool over = false;                              // the line did not fit: refused, not cut and run
     char ip[16] = "";
 };
 Client g_clients[kMaxClients];
@@ -71,7 +71,16 @@ void startServices()
         Serial.println("OTA update starting: torque off");
     });
     ArduinoOTA.onEnd([]() { Serial.println("OTA update done, rebooting"); });
-    ArduinoOTA.onError([](ota_error_t e) { Serial.printf("OTA error %u\n", (unsigned)e); });
+    ArduinoOTA.onError([](ota_error_t e) {
+        Serial.printf("OTA error %u: the update broke off, the old firmware keeps running\n", (unsigned)e);
+        if (g_cb.otaFailed) g_cb.otaFailed();
+    });
+    // How long the arm waits for the next piece of an update before it gives up (3 tries); the library's default is 1 s.
+    // On 2026-12-01 several updates in a row broke off at 5-49 % after about 50 min of uptime, while large transfers in
+    // both directions had slowed to a stall (the web page took 29 s, then timed out) and small messages still went
+    // through; a restart cleared it, the cause was not found. A lost segment's TCP retransmit soon passes a second, so
+    // the longer wait gives a slow link a chance; it cannot save a link that has stopped.
+    ArduinoOTA.setTimeout(5000);
     ArduinoOTA.begin();
     MDNS.addService("raft", "tcp", kCommandPort);
     MDNS.addService("http", "tcp", 80);          // the web UI (main.cpp)
@@ -93,6 +102,7 @@ void acceptClients()
             s.sock = c;
             s.sock.setNoDelay(true);
             s.len = 0;
+            s.over = false;
             strncpy(s.ip, c.remoteIP().toString().c_str(), sizeof(s.ip) - 1);
             return;
         }
@@ -111,14 +121,18 @@ void serveClient(Client& s)
         if (ch == '\r') continue;
         if (ch != '\n') {
             if (s.len < sizeof(s.line) - 1) s.line[s.len++] = (char)ch;
+            else s.over = true;
             continue;
         }
         s.line[s.len] = '\0';
-        const bool empty = s.len == 0;
+        const bool empty = s.len == 0, over = s.over;
         s.len = 0;
+        s.over = false;
         if (empty || !g_cb.command) continue;
         static char reply[4096];
-        const size_t n = g_cb.command(s.line, reply, sizeof(reply) - 1, s.ip);
+        const int m = over ? snprintf(reply, sizeof(reply) - 1, "{\"ok\": false, \"error\": \"line too long: at most %u characters\"}",
+                                      (unsigned)(sizeof(s.line) - 1)) : 0;
+        const size_t n = over ? (m > 0 ? (size_t)m : 0) : g_cb.command(s.line, reply, sizeof(reply) - 1, s.ip);
         if (n) {
             reply[n] = '\n';
             // never block the network task (it also runs the PAR6 link): a client whose receive window is
@@ -175,19 +189,18 @@ void stream(uint32_t nowMs)
 // Which Olimex board. The ESP32-PoE (WROOM-32, the first arm) clocks the LAN8720 from GPIO17. The ESP32-POE2 (WROVER-E,
 // the board since 2026-11) has its PSRAM on GPIO16/17 and clocks the PHY from GPIO0 instead (Olimex ESP32-POE2 user
 // manual rev 2.7, pages 9 and 20); PHY address 0, power GPIO12, MDC 23 and MDIO 18 are the same on both. The POE2
-// build (env main_poe2, RAFT_BOARD_POE2) looks for the WROVER's PSRAM, so it brings the network up on either board;
-// the ESP32-PoE build (env main) keeps that board's defaults, unchanged.
+// build (env main_poe2, RAFT_BOARD_POE2) always takes the POE2's clock: telling the boards apart by the WROVER's PSRAM
+// failed on the first ESP32-POE2 (psramInit() false, 2026-12-01), which set the PHY up on GPIO17 and it never started
+// ("lan87xx power up timeout"). The ESP32-PoE build (env main) keeps that board's defaults, unchanged.
 const char* startEthernet()
 {
 #if defined(RAFT_BOARD_POE2)
-    if (psramInit()) {
-        ETH.begin(0, 12, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO0_OUT);
-        return "ESP32-POE2";
-    }
-    // no PSRAM: a WROOM module, so an ESP32-PoE (the Arduino core frees GPIO16/17 again after the failed probe)
-#endif
+    ETH.begin(0, 12, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO0_OUT);
+    return "ESP32-POE2";
+#else
     ETH.begin();                                    // ESP32-PoE: LAN8720, power GPIO12, clock GPIO17 out
     return "ESP32-PoE";
+#endif
 }
 
 }  // namespace

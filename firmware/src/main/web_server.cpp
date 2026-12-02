@@ -131,7 +131,9 @@ void Server::acceptKey(const char* clientKey, char out[29])
     char buf[96];
     const int n = snprintf(buf, sizeof(buf), "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", clientKey);
     uint8_t d[20];
-    sha1(reinterpret_cast<const uint8_t*>(buf), n > 0 ? (size_t)n : 0, d);
+    // snprintf returns the untruncated length: a key over 59 characters (no browser sends one) must not hash past buf
+    const size_t len = n <= 0 ? 0 : ((size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1);
+    sha1(reinterpret_cast<const uint8_t*>(buf), len, d);
     base64(d, sizeof(d), out, 29);
 }
 

@@ -2,9 +2,10 @@
 
 Every link mesh of the arm's model (the simulators' MJCF, CAD link names) is split into its shells and sorted into
 printed parts, servos (one piece per servo, with its 4 mounting screws), horns and M3 screws (the joint stops). The
-Base (redrawn 2026-11-29) is four pieces: the Base plate that holds J1's servo, the Housing under it, the U-shaped
-Base lid on top, and the ESP32-POE2 under the plate, its parts facing down, drawn in its own colours. The model has no
-screws for the board, the Housing or the lid: this tool draws their M3 x 8 at the holes in the CAD. The pictures show
+base (redrawn 2026-11-29) is four pieces, named as in `STEP files/`: the Electronics case that holds J1's servo, the
+Base under it that the arm stands on, the U-shaped Electronics lid on top, and the ESP32-POE2 under the case, its parts
+facing down, drawn in its own colours. The model has no screws for the board, the Base or the lid: this tool draws
+their M3 x 8 at the holes in the CAD. The pictures show
 the arm in its standby pose, built up step by step:
 - **Fitted parts:** light grey.
 - **New parts:** in colour.
@@ -42,14 +43,14 @@ COL = {
 }
 # the ESP32-POE2 in its own colours: Olimex's red board, its parts dark, the Ethernet jack's shield metal
 BOARD_RGBA = {"pcb": (0.74, 0.12, 0.12, 1), "parts": (0.13, 0.13, 0.15, 1), "jack": (0.80, 0.81, 0.83, 1)}
-# The Base's screws, from height maps of the 2026-11-29 CAD (base frame, mm): (x, y) of each hole, where the head sits
+# The base's screws, from height maps of the 2026-11-29 CAD (base frame, mm): (x, y) of each hole, where the head sits
 # (z) and which way the screw points into the part. All are M3 x 8.
-#   board:   through the board's 3.2 mm holes into the plate's 2.7 mm holes (5 mm floor), the head under the board
-#   housing: through the plate floor's 3.1 mm holes into the Housing's 2.7 mm holes (14 mm deep), the head on the floor
-#   lid:     through the lid's 3.1 mm holes into the plate rim's 2.7 mm holes (10 mm deep), the head on the lid
+#   board:   through the board's 3.2 mm holes into the Electronics case's 2.7 mm holes (5 mm floor), the head under the board
+#   bottom:  through the case floor's 3.1 mm holes into the Base's 2.7 mm holes (14 mm deep), the head on the floor
+#   lid:     through the lid's 3.1 mm holes into the case rim's 2.7 mm holes (10 mm deep), the head on the lid
 BASE_SCREWS = {
     "board": ([(-30.2, 32.6), (19.8, 32.6), (-30.2, -19.4), (19.8, -19.4)], -3.8, +1),
-    "housing": ([(-51.0, 41.75), (22.55, 41.8), (-51.0, -41.75), (22.55, -41.8)], 5.0, -1),
+    "bottom": ([(-51.0, 41.75), (22.55, 41.8), (-51.0, -41.75), (22.55, -41.8)], 5.0, -1),
     "lid": ([(-55.0, 31.0), (27.5, 31.0), (-55.0, -31.9), (27.5, -31.9)], 22.3, -1),
 }
 INK = (41, 43, 55)                      # Dark Gray
@@ -120,20 +121,20 @@ def clusters(shells, gap=0.0004):
 
 
 def split_base(shells):
-    """the Base's own pieces: the Housing (94 x 90 mm, down to the floor), the lid (3 mm thick, on top) and the
-    ESP32-POE2's shells (everything else below the plate); the rest is the plate with J1's servo"""
-    housing, lid, board, rest = None, None, [], []
+    """the base's own pieces: the Base (94 x 90 mm, down to the floor), the Electronics lid (3 mm thick, on top) and
+    the ESP32-POE2's shells (everything else below the Electronics case); the rest is the case with J1's servo"""
+    bottom, lid, board, rest = None, None, [], []
     for s in shells:
         lo, hi = s.bounds
         if s.extents.max() > 0.08 and lo[2] < -0.04:
-            housing = s
+            bottom = s
         elif s.extents.max() > 0.08 and s.extents.min() < 0.0035 and lo[2] > 0.01:
             lid = s
         elif hi[2] < -0.0003:
             board.append(s)
         else:
             rest.append(s)
-    return rest, housing, lid, board
+    return rest, bottom, lid, board
 
 
 def m3_screw(x, y, z, into, length=0.008):
@@ -148,7 +149,7 @@ def m3_screw(x, y, z, into, length=0.008):
 
 
 def base_pieces(board):
-    """the ESP32-POE2 in three colours, and the M3 x 8 of the board, the Housing and the lid"""
+    """the ESP32-POE2 in three colours, and the M3 x 8 of the board, the Base and the Electronics lid"""
     pcb = max(board, key=lambda s: s.extents.max())
     others = [s for s in board if s is not pcb]
     jack = min(others, key=lambda s: s.bounds[0][0])            # the Ethernet jack sticks out at the back (-x)
@@ -163,15 +164,15 @@ def base_pieces(board):
 
 
 def build_pieces(meshes, axes, base=True):
-    """pieces: name -> dict(mesh, cls); base=False leaves the Base's housing, lid and board in its printed part and
+    """pieces: name -> dict(mesh, cls); base=False leaves the Base, the lid and the board in base_link's printed part and
     draws no screws for them (the README pictures show the arm as the robot description colours it)"""
     pieces, shells = {}, {}
     for link in LINKS:
         shells[link] = {"printed": [], "servo": [], "servo_screw": [], "m3": [], "horn": []}
         own = meshes[link].split(only_watertight=False)
         if link == "base_link" and base:
-            own, housing, lid, board = split_base(own)
-            pieces["base_housing"] = dict(mesh=housing, cls="printed")
+            own, bottom, lid, board = split_base(own)
+            pieces["base_bottom"] = dict(mesh=bottom, cls="printed")
             pieces["base_lid"] = dict(mesh=lid, cls="printed")
             pieces.update(base_pieces(board))
         for s in own:
@@ -367,10 +368,10 @@ def main():
         built.update(new)
 
     hJ = lambda jk: f"horn_{J[jk]}"
-    step("01_base", "1", "J1 servo into the Base", ["base_link_printed", *servo_set("J1"), hJ("J1")], move=[hJ("J1")],
+    step("01_base", "1", "J1 servo into the Electronics case", ["base_link_printed", *servo_set("J1"), hJ("J1")], move=[hJ("J1")],
          along=away("J1"), dist=0.035, ghost=["base_link_printed"],
          labels=[(f"servo_{J['J1']}", "J1 servo, ID 0", (-300, 140)), (hJ("J1"), "J1 horn", (190, -60)),
-                 ("base_link_printed", "Base", (260, 150))], az=130, el=-26)
+                 ("base_link_printed", "Electronics case", (260, 150))], az=130, el=-26)
     step("02a_shoulder", "2a", "Shoulder onto J1's horn", ["link1_printed"], move=["link1_printed"], along=away("J1"), dist=0.055,
          labels=[("link1_printed", "Shoulder", (230, -70)), (hJ("J1"), "4 × M2", (-260, 40))], at=hJ("J1"), az=130, el=-22)
     step("02b_j2_servo", "2b", "J2 servo and stop screw into the Shoulder", [*servo_set("J2"), hJ("J2"), *stops("link1")], move=[hJ("J2")],
@@ -408,32 +409,32 @@ def main():
     step("08_trigger", "8", "Gripper trigger onto its horn", ["gripper_trigger_printed"], move=["gripper_trigger_printed"],
          along=away("J7"), dist=0.045, labels=[("gripper_trigger_printed", "Gripper trigger", (230, 120)), (hJ("J7"), "4 × M2", (-260, -130))],
          at=hJ("J7"), az=130, el=-20)
-    # the Base: the board under the plate (seen from below), the Housing under it, the lid on top
+    # the base: the board under the Electronics case (seen from below), the Base under it, the lid on top
     plate = ["base_link_printed", *servo_set("J1"), hJ("J1")]
     board = ["esp_pcb", "esp_jack", "esp_parts"]
     # screws: [0] back left, [1] front left, [2] back right, [3] front right (BASE_SCREWS)
-    step("09_esp32", "9a", "ESP32-POE2 under the Base", [*board, *screws("board")], move=board, along=DOWN, dist=0.035,
+    step("09_esp32", "9a", "ESP32-POE2 under the Electronics case", [*board, *screws("board")], move=board, along=DOWN, dist=0.035,
          at="esp_pcb", more=[(screws("board"), DOWN, 0.065, screws("board")[3])], only=[*plate, *board, *screws("board")],
          floor=False, focus=[*plate, *board, *screws("board")],
          labels=[("esp_pcb", "ESP32-POE2, parts facing down", (250, 40)), ("esp_jack", "Ethernet jack at the back", (-250, -170)),
-                 (screws("board")[3], "4 × M3 × 8", (130, 110)), ("base_link_printed", "Base, seen from below", (250, -150))],
+                 (screws("board")[3], "4 × M3 × 8", (130, 110)), ("base_link_printed", "Electronics case, seen from below", (250, -150))],
          az=55, el=22, margin=1.3)
-    housing = ["base_housing", *screws("housing")]
-    step("09b_housing", "9b", "Housing under the Base", housing, move=["base_housing"], along=DOWN, dist=0.045,
-         more=[(screws("housing"), UP, 0.035, screws("housing")[2])], only=[*plate, *board, *screws("board"), *housing],
-         focus=[*plate, *housing],
-         labels=[("base_housing", "Housing", (250, 120)), (screws("housing")[2], "4 × M3 × 8", (-200, 110))],
+    bottom = ["base_bottom", *screws("bottom")]
+    step("09b_housing", "9b", "Base under the Electronics case", bottom, move=["base_bottom"], along=DOWN, dist=0.045,
+         more=[(screws("bottom"), UP, 0.035, screws("bottom")[2])], only=[*plate, *board, *screws("board"), *bottom],
+         focus=[*plate, *bottom],
+         labels=[("base_bottom", "Base", (250, 120)), (screws("bottom")[2], "4 × M3 × 8", (-200, 110))],
          az=130, el=-26, margin=1.3)
     lid = ["base_lid", *screws("lid")]
-    step("10_base_lid", "10", "Base lid", lid, move=["base_lid"], along=UP, dist=0.03,
-         more=[(screws("lid"), UP, 0.06, screws("lid")[0])], only=[*plate, *board, *screws("board"), *housing, *lid],
-         focus=[*plate, *housing, *lid],
-         labels=[("base_lid", "Base lid", (-280, 70)), (screws("lid")[0], "4 × M3 × 8", (220, -120))],
+    step("10_base_lid", "10", "Electronics lid", lid, move=["base_lid"], along=UP, dist=0.03,
+         more=[(screws("lid"), UP, 0.06, screws("lid")[0])], only=[*plate, *board, *screws("board"), *bottom, *lid],
+         focus=[*plate, *bottom, *lid],
+         labels=[("base_lid", "Electronics lid", (-280, 70)), (screws("lid")[0], "4 × M3 × 8", (220, -120))],
          az=120, el=-30, margin=1.2)
-    names = {"base_link_printed": "Base", "base_housing": "Housing", "link1_printed": "Shoulder", "link2_printed": "Upper arm",
+    names = {"base_link_printed": "Electronics case", "base_bottom": "Base", "link1_printed": "Shoulder", "link2_printed": "Upper arm",
              "link3_printed": "Elbow", "link4_printed": "Lower arm", "link5_printed": "Wrist", "link6_printed": "Gripper handle",
              "gripper_trigger_printed": "Gripper trigger"}
-    offs = {"base_link_printed": (-260, 60), "base_housing": (-260, 60), "link1_printed": (-260, 40), "link2_printed": (-280, 0),
+    offs = {"base_link_printed": (-260, 60), "base_bottom": (-260, 60), "link1_printed": (-260, 40), "link2_printed": (-280, 0),
             "link3_printed": (-230, -130), "link4_printed": (-170, -150), "link5_printed": (150, -190), "link6_printed": (220, -90),
             "gripper_trigger_printed": (200, 130)}
     overview = dict(key="00_arm", number="", text="", new=[], done=set(built), moves=[], ghost=set(),

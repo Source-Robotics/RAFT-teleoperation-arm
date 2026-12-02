@@ -767,22 +767,25 @@ REFERENCE_VERSION = 1
 CAD2PUB = {"base_link": "base_link", "link1": "shoulder_link", "link2": "upper_arm_link", "link3": "forearm_link",
            "link4": "wrist_1_link", "link5": "wrist_2_link", "link6": "wrist_3_link", "gripper_trigger": "trigger_link"}
 PUB_JOINTS = ["base_joint", "shoulder_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint", "trigger_joint"]
-# Physical joint ranges (deg). One end of every joint is its mechanical stop measured on the first arm (kStopDeg,
-# firmware/src/main/arm_design.h, 2026-11-02); the other end comes from a CAD sweep (one joint turned, the others at 0,
-# until its parts come within 0.5 mm of the parts it turns against). The sweeps agree with the measured stops to
-# 0.3-2.2 deg (J4: 4.6 deg early). J3's lower end was read on the arm lying limp (2026-11-06). Trigger: 0 = flush
-# against the handle in the CAD (turning positive goes into the handle), its stop 39.63 deg open from there.
-_STOP = [-136.28, -83.96, 92.81, -158.56, 119.72, 149.37, 39.63]
-PUB_LIMITS_DEG = [(_STOP[0], -_STOP[0]), (_STOP[1], 131.5), (-80.33, _STOP[2]), (_STOP[3], 153.5), (-126.0, _STOP[4]),
-                  (-147.5, _STOP[5]), (-_STOP[6], 0.0)]
+# Physical joint ranges (deg). One end of every joint is its mechanical stop (kStopDeg, firmware/src/main/arm_design.h:
+# J2-J6 measured on the first arm 2026-11-02, J1 and the trigger from the CAD 2026-12-01); the other end comes from a
+# CAD sweep (one joint turned, the others at 0, until its parts come within 0.5 mm of the parts it turns against). The
+# sweeps agree with the measured stops to 0.3-2.2 deg (J4: 4.6 deg early). J3's lower end was read on the arm lying
+# limp (2026-11-06). J1 has a single stop, on the Electronics case (firmware/docs/stops); nothing stops it the other
+# way, so its upper end is half a turn from standby, as far as the firmware reads a joint at power-up. Trigger: 0 =
+# flush against the handle in the CAD (turning positive goes into the handle), its stop 0.4 deg (the CAD's contact);
+# opening, nothing in the CAD stops it before -90 deg, where the firmware's moves stop (control.cpp).
+_STOP = [-97.49, -83.96, 92.81, -158.56, 119.72, 149.37, 0.4]
+PUB_LIMITS_DEG = [(_STOP[0], 180.0), (_STOP[1], 131.5), (-80.33, _STOP[2]), (_STOP[3], 153.5), (-126.0, _STOP[4]),
+                  (-147.5, _STOP[5]), (-90.0, _STOP[6])]
 PUB_LIMITS = [(np.deg2rad(lo), np.deg2rad(hi)) for lo, hi in PUB_LIMITS_DEG]
-LIMIT_SOURCE = ["lower: measured stop; upper: the same angle mirrored (the CAD has no J1 stop; not measured)",
+LIMIT_SOURCE = ["lower: the stop (CAD, the only J1 stop); upper: no stop, half a turn from standby (the firmware reads a joint within half a turn of zero at power-up)",
                 "lower: measured stop (CAD sweep -83.0); upper: CAD sweep",
                 "lower: measured, the forearm lying limp on the upper arm (the CAD parts meet at about -77); upper: measured stop (CAD sweep 92.5)",
                 "lower: measured stop (CAD sweep -154.0); upper: CAD sweep",
                 "lower: CAD sweep; upper: measured stop (CAD sweep 117.5)",
                 "lower: CAD sweep; upper: measured stop (CAD sweep 147.5)",
-                "lower: measured stop, trigger released; upper: trigger flush against the handle (CAD)"]
+                "lower: the firmware's move range (nothing in the CAD stops the trigger opening that far); upper: the stop, flush against the handle's face (CAD)"]
 PUB_KEYS = [("home", np.zeros(7)), ("parked", REST_Q), ("handle_in_front", arm_pose(20, 20)),
             ("reach_forward", arm_pose(45, 0)), ("stretched", arm_pose(90, 0))]
 PUB_EXCLUDES = [tuple(CAD2PUB[n] for n in pair) for pair in RELEASE_EXCLUDES]

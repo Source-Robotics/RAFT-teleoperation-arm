@@ -3,8 +3,9 @@
 From loose parts on the desk to teleoperating PAR6, one checked step at a time. Every step says what you should
 see. If you see something else, stop there: the table at the end says what it usually means.
 
-Steps 1 to 12 and 14 have run on the first arm. The spring (13) and the PAR6 link (15) have been tested against the
-MuJoCo simulator, an emulated PAR6 and the RCB runtime's protocol only, not yet on a real PAR6.
+Steps 1 to 12 and 14 have run on the first arm, and the J2 spring of step 13 is fitted on it and works. The PAR6
+link (15) has been tested against the MuJoCo simulator, an emulated PAR6 and the RCB runtime's protocol only, not yet
+on a real PAR6.
 
 | Phase | What | Takes | Needs PAR6 |
 |---|---|---|---|
@@ -15,7 +16,7 @@ MuJoCo simulator, an emulated PAR6 and the RCB runtime's protocol only, not yet 
 | [4](#4-flash-and-watch-the-boot)-[7](#7-move-the-limp-arm-by-hand) | Flash, boot, bus timing, servo check, limp arm | 30 min | |
 | [8](#8-zero-at-the-stops) | Calibration at the mechanical stops | 15 min | |
 | [9](#9-first-torque-at-half-gravity)-[12](#12-friction-compensation-while-moving) | Gravity compensation, safety checks | 1 h | |
-| [13](#13-the-spring-when-it-arrives)-[14](#14-running-on-its-own-poe) | Spring, running on PoE alone | later | |
+| [13](#13-the-j2-spring)-[14](#14-running-on-its-own-poe) | Spring, running on PoE alone | later | |
 | [15](#15-the-par6-link-in-three-stages) | PAR6 link: simulated robot first, then the real one | later | yes |
 
 ## USB and Ethernet: what goes where
@@ -37,7 +38,8 @@ Both at once is safe only because the Ethernet port gives no power: never USB to
 
 - **The hard stop.** The switch in the servo power lead is the only hard stop: keep it within reach. The arm has no buttons;
   in software, the LIMP button or Esc in the web UI and `mode limp` on the console switch torque off (and end
-  teleoperation). With PAR6 coupled, PAR6's own E-stop stops the follower.
+  teleoperation). With PAR6 coupled, PAR6's own E-stop stops the follower. With the servo power off, the ESP32
+  keeps running: the network comes up and the serial console works.
 - **Never USB and PoE together.** The ESP32-POE2, like the ESP32-PoE without -ISO, is not isolated: never connect USB
   while it is powered over Ethernet. Olimex: "when you program the board via the USB connector the Ethernet cable
   should be disconnected (if you have power over the Ethernet enabled)". At the bench, power it from USB and plug the
@@ -147,6 +149,9 @@ friction compensation for holding at its default 0.3):
 | stretched | 1.90 A | 1.20 A |
 | anywhere in the range, worst | 1.93 A | 1.24 A |
 
+The table was computed with the federnshop Z-078I (824 N/m); the BOM's AliExpress spring (790 N/m, estimated) gives
+about the same.
+
 Moves and Hold run the servos' own position mode at full current, which takes more while the arm is pushed. So on
 +5VP: fit the J2 spring (`docs/spring_mount.md`), and expect the supply to sag when a fast move or a push asks for
 more. If +5VP sags, the servos can brown out and drop off the bus: the firmware rides through short dropouts and
@@ -214,20 +219,22 @@ pio device monitor -b 115200
 ```
 
 Over USB, as in step 3, with the bench supply on TTLinker VIN. Switch it on before the ESP32 starts, or press the
-ESP32's reset button after switching it on (the firmware waits 10 s for all servos, then halts). The boot log says
+ESP32's reset button after switching it on (the firmware waits 10 s for all servos; one still missing then is a fault
+that keeps torque off, see the table at the end, and the network still comes up). The boot log says
 which board the Ethernet was set up for ("Ethernet set up for the Olimex ESP32-POE2"). You should see, in this order:
 
 ```
-=== RAFT leader arm booting ===
+=== RAFT leader arm 1.0.0 booting ===
 Servo bus up, torque OFF sent to every servo.
 Model self-test: PASS  (42 cases, ...)
 FK + gravity: ... us per call
 Waiting for all servos...
 All servos online, torque OFF.
 Settings: NOT calibrated (see docs/calibration.md), model OK
+Ethernet set up for the Olimex ESP32-POE2
 Running. Type 'status', or see docs/teleop_protocol.md. 'quiet' stops the status line.
-Network up: 192.168.x.y (raft-leader.local), commands on TCP 5000
 Web UI: http://192.168.x.y/  or  http://raft-leader.local/
+Network up: 192.168.x.y (raft-leader.local), commands on TCP 5000
 ```
 
 Then one status line per second. Type `quiet` to stop it while you type commands.
@@ -245,25 +252,27 @@ pass that arm's address: `pio run -e main_poe2_ota -t upload --upload-port raft-
 The end of each status line has the control loop's numbers for the last second:
 
 ```
-loop max 3700 us, read max 3100 us, overruns 0, failed reads 0
+loop 250.0 Hz, max 1100 us, read max ... us, overruns 0, failed reads 0, CPU ... / ... %
 ```
 
-| Value | Expect (first arm, limp) | Why it matters |
+| Value | Expect (first arm, 2026-12-01) | Why it matters |
 |---|---|---|
-| read max | about 3100 us | One SyncRead of position and speed from all 7 servos (about 1.9 ms), plus voltage, temperature and current from one servo in turn. The driver gives up after 3 to 4 ms. |
-| loop max | about 1500 us | The CPU part of the 250 Hz tick (4000 us budget); the servo replies come in while the task sleeps. |
+| loop | 250 Hz | The control rate. |
+| max | about 800 to 1300 us | The longest tick's work, of the 4000 us budget; the servo replies come in while the task sleeps. |
+| read max | below max: it is part of it | The time spent collecting the servos' replies. By default every tick reads registers 56..70 (position, speed, voltage, temperature, current) of all seven (`bus_read`, full). |
 | overruns | 0 | Ticks that started late. |
-| failed reads | 0 | Reads where at least one servo did not answer. |
+| failed reads | 0 with all servos present | Reads where at least one servo did not answer. |
 
-The servos answer slowly: about 0.3 ms after a request, then about 21 us per byte. The ID tool's `t` command (step 3)
-measures every servo's reply time if these numbers ever change.
+The servos answer slowly: the first reply comes about 0.3 ms after the request, all seven within about 1.15 ms. The
+ID tool's `t` command (step 3) measures every servo's reply time if these numbers ever change.
 
 ## 6. Open the web UI and read the servos
 
 Open the address from the boot log, or http://raft-leader.local/. The header shows a green "live" dot and the 3D
 arm. The view says "Not calibrated yet": the angles are uncorrected until step 8.
 
-Go to **Settings, Servos, Read servo settings** (or type `servo_info` on the console). You should see:
+Go to the **Servos** page and press **Read** on the **Servo settings** card (or type `servo_info` on the console).
+You should see:
 - **Answers.** All 7 servos answer, each with the ID of its joint.
 - **Supply.** About 6 V, and the same on every servo within about 0.5 V. The HLS3606 is rated 4.5 to 7.4 V; its
   torque figures are at 6 V.
@@ -286,7 +295,7 @@ every RAFT, so they are in the firmware (`src/main/arm_design.h`), measured on t
 
 | Joint | J1 | J2 | J3 | J4 | J5 | J6 | Trigger |
 |---|---|---|---|---|---|---|---|
-| Reads at its stop (deg, standby = 0) | -136.28 | -83.96 | 92.81 | -158.56 | 119.72 | 149.37 | 39.63 |
+| Reads at its stop (deg, standby = 0) | -97.49 | -83.96 | 92.81 | -158.56 | 119.72 | 149.37 | 0.4 (flush against the handle's face) |
 | Servo direction | reversed | | | | | | reversed |
 
 Only the encoder zeros are per arm. On the **Calibrate** page, step 1 guides you through them (details in
@@ -294,21 +303,29 @@ Only the encoder zeros are per arm. On the **Calibrate** page, step 1 guides you
 1. **One joint at a time.** Turn the joint shown gently against its stop and keep it there. Press **Capture** and
    hold it still for a moment. The joint gets a ✓ and the guide moves on to the next one.
 2. **Check standby.** Put the arm in the standby pose: upper arm vertical, forearm level and pointing forward, wrist
-   straight, trigger parallel to the handle's face. Every joint should read about 0 deg in the Joints panel.
+   straight, trigger flush against the handle's face. Every joint should read about 0 deg in the Joints panel, and
+   the trigger goes negative as it opens.
 
 Now the strongest check of the whole day: **the 3D arm must move exactly like the real one.** Move each joint by
 hand; the on-screen joint must turn the same way and by the same amount. If one turns the opposite way, its servo
 is mounted differently from the design: check it against the [assembly manual](../../Assembly%20manual/readme.md)
-before going on. Then step 3 on the page (choose "No spring") and
+before going on. Then step 3 on the page (choose "No spring", or the spring if it is fitted: step 13) and
 step 4, Save. The zeros go into the ESP32's flash and stay there through power-offs and firmware updates.
 
 This is done once. The servos' encoders are absolute and drive their joints directly, so the zeros survive every
-power-off. Redo a joint only when its servo, its horn or its M3 stop screw was taken off. Every joint must be within half a turn of the
+power-off. Redo a joint only when its servo, its horn or the part it stops against (an M3 stop screw on most joints) was taken off. Every joint must be within half a turn of the
 standby pose when the arm powers up: the firmware counts turns from where it starts.
 
+**An arm updated from firmware before 2026-12-01.** J1's stop is now at -97.49 deg and the trigger's stop is the
+handle's face, so catch J1 and the trigger at their stops again and save (Calibrate step 1). The old trigger
+placeholders (open 0 deg, closed 60 deg) are converted to the new ones (open -40 deg, closed 0 deg) when the settings
+load.
+
 The joint ranges are not measured per arm: they belong to the design, like the stops. Until they are final, the
-firmware uses the CAD estimates (J2 -105..130, J3 -75..150 deg) and +-180 deg placeholders for the other joints.
-They clamp move targets and place the haptic barriers.
+firmware uses the CAD estimates (J2 -105..130, J3 -75..150 deg), -90..0 deg for the trigger and +-180 deg
+placeholders for J1, J4, J5 and J6. The trigger opens toward negative angles, and 0 is just short of its stop at the
+handle's face (0.4 deg). The ranges clamp move targets and place the haptic barriers; moves, the sliders and replays
+stay inside them.
 
 ## 9. First torque, at half gravity
 
@@ -360,18 +377,21 @@ Not in use yet. Settings, Teleoperation and haptics, "Friction (moving)" scales 
 nothing measures it now (the torque sweep did): with friction 0 for every joint the setting does nothing. The
 holding friction on the Drive page is a different thing and is in use.
 
-## 13. The spring, when it arrives
+## 13. The J2 spring
 
-The ordered springs (AliExpress, 0.8 x 6 mm, 35 mm main, 40 mm spare; 0.8 x 7 x 30 mm backup) come without data.
+The BOM's spring (AliExpress, 0.8 x 6 x 35 mm, stainless) is fitted on the first arm and works. Its listing gives no
+rate: the Calibrate page's spring list has it with an estimated 790 N/m, and **Measure spring** (Calibrate step 6)
+corrects the rate on the arm. Measuring the spring first (step 1 below) gives a better starting rate.
 
-1. **Measure two or three.** The water-bottle test in `docs/spring_mount.md` ("Any other spring"): 0.5 l, then 1.5 l.
-   Rate = 9.8 / (L2 - L1) N/mm; expected about 0.8-0.9 N/mm for the 35 mm. Initial tension / rate must be under
-   about 5.5 mm, or the spring goes slack near vertical: then take the 40 mm or the 7 mm spring.
+1. **Measure two or three (optional).** The water-bottle test in `docs/spring_mount.md` ("Any other spring"): 0.5 l,
+   then 1.5 l. Rate = 9.8 / (L2 - L1) N/mm; expected about 0.8-0.9 N/mm for the 35 mm. Initial tension / rate must be
+   under about 5.5 mm, or the spring goes slack near vertical: then take the 40 mm or the 7 mm spring.
 2. **Mount.** Mount the spring and the cable as in `docs/spring_mount.md` (anchor 13 mm above J2, eyelet 20 mm up the
    upper arm). With the upper arm vertical the spring is stretched by 7 mm - (initial tension / rate).
-3. **Tell the firmware.** Calibrate step 3, or `{"cmd": "spring", "type": "cable", "k": 850, "a_mm": 13, "b_mm": 20}`
-   with your measured rate in N/m instead of 850.
-4. **Correct it.** Calibrate step 7 (`calib_spring`, upper arm tilted at least 40 deg). Save.
+3. **Tell the firmware.** Calibrate step 3: choose "0.8 x 6 x 35 mm (BOM)" (790 N/m) and press Apply. With a measured
+   rate: `{"cmd": "spring", "type": "cable", "k": 850, "a_mm": 13, "b_mm": 20}`, your rate in N/m instead of 850.
+4. **Correct it.** Calibrate step 6, Spring strength: Move to 45° / 45°, then Measure spring (`calib_spring`, upper
+   arm tilted at least 40 deg). Save (step 7).
 5. **Check.** Gravity mode should hold everywhere, and J2's current should drop to about J3's level (about 385 mA)
    when the arm leans forward.
 
@@ -405,7 +425,7 @@ Each stage needs the one before it.
 
 The Pi runs `sim_run.py` (no real drives). On the Teleop page enter the Pi's address and press Start:
 1. **Couple.** RAFT moves itself onto the simulated PAR6's pose, claims control and shows COUPLED.
-2. **Follow.** Move the leader: the simulated PAR6 follows (the view can show it: "Show the follower").
+2. **Follow.** Move the leader: the simulated PAR6 follows (tick **PAR6** in the 3D view's toolbar to show it).
 3. **Hold.** Press Hold PAR6: the stage goes to HELD. Press Release hold: COUPLED again.
 4. **Realign, precision, lock.** Try Realign, the precision slider and a joint lock.
 5. **Outage.** Unplug the ESP32's network cable for 2 s: the leader goes weightless, the stage shows LOST. Plug it
@@ -455,10 +475,10 @@ When you open an [issue](https://github.com/Source-Robotics/RAFT-teleoperation-a
 |---|---|
 | The set_id scan finds nothing | Supply off, no common ground, or TX1 / RX0 swapped. |
 | The scan marks a servo "unreliable" | One ID only: two servos probably share it (step 3, one at a time). Every servo: GPIO32's 3.3 V is at the edge of what the TTLinker reads as high (2.1); add the 74AHCT125 buffer. |
-| `BOOT HALTED: not all servos answer. Missing: J4_WristP (ID 3)` | No servo power, a loose bus cable, or a wrong ID. Check with the `set_id` tool's scan (step 3). The firmware retries for 10 s, then waits for a reset. |
-| All seven missing at boot | The same as the first row: supply, ground, TX / RX. Or the servo supply came on after the 10 s: press reset. |
+| `NOT ALL SERVOS ANSWER. Missing: J4_WristP (ID 3)` on the console, the fault "servo J4 not answering at boot" in the web UI | No servo power, a loose bus cable, or a wrong ID. Check with the `set_id` tool's scan (step 3). The firmware waits 10 s for the servos, then goes on with torque off and this fault: torque and teleoperation are refused, but the web UI, the console and network updates work, also on PoE. A servo that answers later shows up within 100 ms (Health, missed reads); press Clear fault (`clear_fault`) when all seven answer. |
+| All seven missing at boot | The same as the first row: supply, ground, TX1 / RX0 swapped (2.3). Or the servo supply came on after the 10 s: clear the fault once they answer. |
 | No "Network up" line appears | No DHCP lease. The arm runs and the serial console works for everything; the web UI needs a network with a DHCP server. |
-| failed reads > 0 every second, all servos present, mostly the last one (J7) | The SyncRead takes longer than the driver's 3 to 4 ms timeout. Measure with the ID tool's `t` command (step 3) and include the output; the timeout is the `syncTimeoutMs` default of `ServoBus::begin()` in `servo_bus.h`. |
+| failed reads > 0 every second, all servos present, mostly the last one (J7) | Replies that come after the SyncRead's deadline (`kSync*Us` and `kLateUs` in `servo_bus.cpp`), or garbled ones. `bus_diag` shows per servo whether its misses were silent or garbled. Measure with the ID tool's `t` command (step 3) and include both outputs. |
 | overruns > 0 every second | Ticks come late: the Health page shows which part of the tick takes the time. |
 | A joint's angle jumps by about 180 deg when you turn it | Not calibrated yet. Step 8 fixes it. |
 | The 3D arm turns a joint the wrong way after step 8 | That servo is mounted the other way round than the design (`kJointDir` in `arm_design.h`): check it against the assembly manual. |

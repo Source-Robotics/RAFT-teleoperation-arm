@@ -1,7 +1,8 @@
 // Strict boot (no bypass), portable so the PC test (tools/sim/test_app.cpp) runs the same sequence
 // against a fake bus. Torque goes off before the first presence check and again before every retry: after an
 // ESP32-only reset the servos are still powered and keep their last goal current until told otherwise, and
-// a servo that comes up late gets the same command. The caller halts (with torque off) when servos are missing.
+// a servo that comes up late gets the same command. When servos are missing the caller goes on with torque off and
+// a fault (App::reportFault), so torque stays refused while the network comes up to show what is missing.
 #pragma once
 
 #include <stdint.h>

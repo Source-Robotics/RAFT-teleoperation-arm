@@ -1,6 +1,7 @@
 # RAFT – Bill of Materials (BOM)
 
 Everything needed to build **one** RAFT arm. How it goes together: [`Assembly manual/readme.md`](Assembly%20manual/readme.md).
+The bench items the bring-up uses besides these are at the end.
 
 > [!NOTE]
 > If any product links are broken, unavailable, or no longer point to the correct item, please [open an issue](https://github.com/Source-Robotics/RAFT-teleoperation-arm/issues/new), send us a message on Discord, or contact us via email. You can also use the reference images to find the same or an equivalent part from another supplier. Where the pictures come from: [`BOM reference images/README.md`](BOM%20reference%20images/README.md).
@@ -20,7 +21,7 @@ Everything needed to build **one** RAFT arm. How it goes together: [`Assembly ma
 | Diameter / Type | Length | Quantity | Description | Link |
 |-----------------|--------|----------|-------------|------|
 | M2 | 4 or 5 mm | 33 | Printed parts to the servo horns (4 per horn, 7 horns): 28 used, plus 5 spare | |
-| M3 | 8 mm | 25 | The ESP32-POE2 under the Base (4), the Housing under the Base (4), the lids (4 on the Base lid, 2 each on the Shoulder and Elbow lids) and the 4 joint stops: a printed part stops against the screw at the joint's limit. 20 used, plus 5 spare | |
+| M3 | 8 mm | 25 | The ESP32-POE2 under the Electronics case (4), the Base under the Electronics case (4), the lids (4 on the Electronics lid, 2 each on the Shoulder and Elbow lids) and the 4 joint stops: a printed part stops against the screw at the joint's limit. 20 used, plus 5 spare | |
 | Servo screws | | come with the servos | Servo bodies into the printed parts, and each horn onto its servo | |
 
 ---
@@ -30,6 +31,7 @@ Everything needed to build **one** RAFT arm. How it goes together: [`Assembly ma
 | Type | Quantity | Description | Link | Reference Image |
 |------|----------|-------------|------|-----------------|
 | ESP32-POE2 | 1 | Motor controller, and the servos' power from its PoE supply (+5VP: 5 V, 1.5 A; see the budget in [bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)). WROVER-E module: flash the `main_poe2` build. Not isolated: never connect USB while it runs on PoE. User manual: [`datasheets/ESP32-POE2-user-manual.pdf`](datasheets/ESP32-POE2-user-manual.pdf). (The first arm has the ESP32-PoE, WROOM-32: the `main` build) | [Link](https://www.olimex.com/Products/IoT/ESP32/ESP32-POE2/open-source-hardware) | [Link](BOM%20reference%20images/ESP32-POE2.jpg) |
+| 5264-type 3-pin connector, 2.5 mm pitch | 3 | The servos are chained with 3 breakout (splitter) boards from the servos' boxes; solder one connector on each as its missing one ([assembly manual, Wiring](Assembly%20manual/readme.md#wiring)) | | |
 | TTLinker mini | 1 | Feetech FE-TTLinker-Mini, the half-duplex bus adapter for the servos (74HC126, 5 V logic). Datasheet: [`datasheets/TTLINKER.pdf`](datasheets/TTLINKER.pdf) | [Link](https://s.click.aliexpress.com/e/_c4Ei0eDP) | [Link](BOM%20reference%20images/TTLinker_mini.jpg) |
 | Bench supply 5–7 V | 1 | For the bench on USB, where +5VP is off: setting servo IDs, flashing with the servos on. Any DC adapter of 1.5 A or more, 6 V is best; floating output (not earthed). A bench supply with a current limit works too. Never on TTLinker VIN together with +5VP |  | [Link](BOM%20reference%20images/bench_power_supply.jpg) |
 | Supply leads, switch | 1 | 0.5 mm² (20 AWG) or thicker; the switch in the + lead to TTLinker VIN (from +5VP, or the bench supply) is the hard stop |  | [Link](BOM%20reference%20images/toggle_switch.jpg) |
@@ -37,13 +39,32 @@ Everything needed to build **one** RAFT arm. How it goes together: [`Assembly ma
 
 ---
 
-## J2 counterbalance (optional)
+## J2 counterbalance
+
+Needed when the servos run from the ESP32-POE2's +5VP (PoE): holding the arm takes up to 1.93 A without the spring
+and 1.24 A with it, and +5VP gives 1.5 A ([bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)). Optional
+when the servos run from a separate supply.
 
 | Type | Quantity | Description | Link | Reference Image |
 |------|----------|-------------|------|-----------------|
 | Extension spring | 1 | 0.8 mm stainless wire, 6 mm outside, 35 mm long: pick that variant (sold in packs of 5). The 40 mm one is the softer option. The listing gives no rate: about 0.79 N/mm, measure it before fitting ([`firmware/docs/spring_mount.md`](firmware/docs/spring_mount.md)) | [Link](https://www.aliexpress.com/item/1005004052186320.html?cn=%7B%22c%22%3A%22NgewdvyPA4UybATE1782475394%22%2C%22e%22%3A%221020%22%7D&aff_fcid=0a03354edfdb4792a4dc2c3c1de7bb6d-1793893871132-05974-6mia6uv&aff_fsk=6mia6uv&aff_platform=aaf&sk=6mia6uv&aff_trace_key=0a03354edfdb4792a4dc2c3c1de7bb6d-1793893871132-05974-6mia6uv&terminal_id=6f6a07bafed64133a81ef5a35dd2a6fa&afSmartRedirect=y) | [Link](BOM%20reference%20images/extension_spring.jpg) |
-| Dyneema cable 0.5 mm | 0.3 m | Runs from the spring over the eyelet to the anchor |  | [Link](BOM%20reference%20images/braided_line.jpg) |
-| Eyelet | 1 | A small screw eye pin (4–7 mm, sold for jewelry making) screwed into the eyelet standoff; a ceramic thread-guide ring or a 2–3 mm slice of 2 × 4 mm PTFE tube works too. Keep the loop smooth: a burr frays the line | [Link](https://www.aliexpress.com/item/1005007217310561.html) | [Link](BOM%20reference%20images/eyelet.png) |
+| Kevlar line 0.5 mm | 0.3 m | Braided aramid (Kevlar) line, 0.5 mm, 80 lb: pick the "80LB 0.5mm" variant (15 m spool). Runs from the spring over the eyelet to the anchor | [Link](https://s.click.aliexpress.com/e/_c3DjfEWp) | [Link](BOM%20reference%20images/braided_line.jpg) |
+| Eyelet | 1 | M3 × 0.5 eye screw, carbon steel, 4 mm thread (pack of 50), screwed into the eyelet standoff. A ceramic thread-guide ring or a 2–3 mm slice of 2 × 4 mm PTFE tube works too ([picture](BOM%20reference%20images/eyelet.png)). Keep the loop smooth: a burr frays the line | [amazon.de](https://www.amazon.de/dp/B0CMZTY2QL?tag=sourcerobotic-20) | [Link](BOM%20reference%20images/eye_screw.png) |
+
+---
+
+## For the bench (not part of the arm)
+
+What the [bring-up guide](firmware/docs/bringup.md) uses besides the parts above.
+
+| Type | Quantity | Description | Link | Reference Image |
+|------|----------|-------------|------|-----------------|
+| Jumper wires, female to female | 1 set | For the EXT1 header pins (bring-up 2.3) | | |
+| USB-C cable | 1 | Power and serial console for the ESP32-POE2 at the bench: flashing, the `set_id` tool, console commands | | |
+| Ethernet cable | 1 | To a router or switch with DHCP, on the same network as the PC; at the bench a port without PoE | | |
+| Multimeter | 1 | For the checks before the first power-up (bring-up 2.5) | | |
+| Resistors, 1 kOhm and 2 kOhm (optional) | 1 each | A divider that brings the TTLinker's RX0 line down to 3.3 V for GPIO33 (bring-up 2.1) | | |
+| 74AHCT125 buffer (optional) | 1 | Only if the servos do not answer 5 of 5 pings: it lifts GPIO32's 3.3 V signal to the TTLinker's 5 V (bring-up 2.1) | | |
 
 ---
 

@@ -12,17 +12,83 @@
   properties are the export's (216.90 g, solid density). The shoulder (47.30 g) and the upper arm (18.83 g) take the
   export's change on top of the PDF's figures; the kinematics are unchanged. The simulators' floor, the web UI's
   floor and shadow, the URDF viewer and the README pictures follow; robot_descriptions builds RAFT's packages from
-  the same model. The print files still have the old parts.
-- **Assembly manual and BOM for the new base.** Step 9a fixes the ESP32-POE2 under the Base with 4 × M3 × 8, its
-  parts facing down; 9b adds the Housing under it (4 × M3 × 8 through the Base's floor); step 10 closes the Base lid
-  with 4 × M3 × 8. Every picture is rendered again from the new model; `tools/render_assembly.py` takes the board
-  from the Base's mesh and draws these screws at the holes in the CAD. BOM: 25 M3 × 8 (20 used), 33 M2 (the board's
+  the same model.
+- **STEP files of 2026-12-02** for every part, the same parts as the models. The base's three printed parts are
+  named as in the files: the Electronics case holds J1's servo with the ESP32-POE2 under it, the Base under the case
+  is what the arm stands on, and the Electronics lid closes the case (`Base_lid.STEP` is gone; `Elbow_llid.STEP` is
+  now `Elbow_lid.STEP`). The Shoulder lid has a small change inside that the models do not have; it moves only with
+  J1, whose axis is vertical, so the gravity model does not change. The print table holds for the new parts (it still
+  calls the Electronics case and its lid Base and Base lid); the 3MF bundles are still the old ones: the assembly
+  manual says which parts to print from the STEP files.
+- **Assembly manual and BOM for the new base.** Step 9a fixes the ESP32-POE2 under the Electronics case with
+  4 × M3 × 8, its parts facing down; 9b adds the Base under it (4 × M3 × 8 through the case's floor); step 10 closes
+  the Electronics lid with 4 × M3 × 8. Every picture is rendered again from the new model;
+  `tools/render_assembly.py` takes the board from the base's mesh and draws these screws at the holes in the CAD. BOM: 25 M3 × 8 (20 used), 33 M2 (the board's
   three M2 are gone), the ESP32-POE2's picture and its user manual in `datasheets/`.
-- **Olimex ESP32-POE2.** The `main_poe2` build (and `main_poe2_ota`) sets the Ethernet up for the ESP32-POE2, whose
-  WROVER-E module keeps GPIO16/17 for its PSRAM and clocks the PHY from GPIO0; it tells the board by its PSRAM, so
-  it also runs on an ESP32-PoE. The `main` build stays as it was for the first arm's ESP32-PoE. The boot log and the
-  web UI's hello name the board. Wiring on the EXT1 header, with the servos powered from the board's +5VP (5 V,
-  1.5 A from PoE) and the power budget: bring-up step 2. Built, not yet run on an ESP32-POE2.
+- **Olimex ESP32-POE2.** The `main_poe2` build (and `main_poe2_ota`, `test_ethernet_poe2`) sets the Ethernet up for
+  the ESP32-POE2, whose WROVER-E module keeps GPIO16/17 for its PSRAM and clocks the PHY from GPIO0. The `main` build
+  stays as it was for the first arm's ESP32-PoE. The boot log and the web UI's hello name the board. Wiring on the
+  EXT1 header, with the servos powered from the board's +5VP (5 V, 1.5 A from PoE) and the power budget: bring-up
+  step 2. Runs on the rebuilt arm (2026-12-01): all seven servos on +5VP at 5.3 to 5.5 V, no missed reads. Telling
+  the boards apart by the PSRAM, as first written, failed on that board and left its Ethernet down.
+- **The Calibrate page shows each joint's way to its stop.** While "Zero at the stops" is open, an amber see-through
+  copy of the parts the chosen joint moves swings from standby to the stop and back in the 3D view (the trigger from
+  open onto the handle's face), hanging on the arm as drawn. "Show only the amber arm" hides the real arm and draws
+  the whole arm faintly at standby with the moving part bright; the real arm comes back while a capture runs.
+- **A network update that breaks off no longer blocks torque** until a restart: the arm is set limp and torque can go
+  on again. It waits 5 s instead of 1 for each piece of an update (several updates broke off at 5-49 % on 2026-12-01).
+- **Silent servos no longer starve the board.** With a servo silent (its supply off, which is the hard stop, or a dead
+  lead) every control tick waited for its reply and then retried it, longer than the 4 ms tick, so the control task
+  never slept: the serial console stopped mid-line and the network could not come up at boot. A servo that misses
+  25 reads in a row now counts as gone: the tick neither waits for nor retries it, and every 100 ms it waits for all
+  seven again to see a servo come back. The Arduino network events run on core 0 (`-DARDUINO_EVENT_RUNNING_CORE=0`),
+  and the control task pauses 1 ms if it has not slept for 25 ticks. Tested in the simulators, not yet on the arm.
+- **The trigger's move range is -90..0 deg** (was -90..+90): Move, its slider and replays could drive it into the
+  handle's face at full current. Settings saved with the old trigger placeholders (open 0, closed 60 deg) load with
+  the new ones (open -40, closed 0).
+- **Fixes from a review of the firmware and the web UI:**
+  - The LIMP button works while a confirmation or the search box is open (the first click only closed the box).
+  - `scope_read` with a negative `n` crashed the board.
+  - A running servo position test now blocks every command that switches torque on (move, rest, teleop_start,
+    replay_start, calib_torque, calib_spring), not only `mode`; stopping the test later left that joint limp under a
+    running move. `mode` is refused while a calibration runs.
+  - `clear_fault` no longer resets the missed-read counts, so a servo that is still silent keeps torque refused.
+  - The leader frame's time (`tUs`) wraps every 71.6 min like `micros()`; it stuck at its maximum after 71.6 min.
+  - Console shorthand: `teleop_start 192.168.1.20`, `stream <host>` and `set_name <name>` take the argument as text
+    (an IP went out as a number), on the serial console and in the web UI's Console. A command line too long for the
+    buffer (serial 299 characters, TCP 511) is refused instead of cut and run.
+  - Web UI: after a reconnect the spring list showed "No spring" (Apply then removed the spring) and the Move sliders
+    jumped to 0; both follow the arm again. A dropped connection dims the panels and says the values are the last
+    ones received. A failed Plots capture frees its buffer on the arm. A tab opened in the background no longer
+    streams at full rate. The Drive page names the new damping defaults.
+  - The web server's handshake no longer reads past its buffer on an over-long WebSocket key.
+  - The web UI's system figures (`sys.heap`) include `largest`, the largest free internal block (measured at most
+    every 10 s), to tell a fragmented heap from a full one.
+  - CI builds `main_poe2` too.
+- **Published joint ranges** (`firmware/tools/sim/model/raft_reference.json`, which robot_descriptions builds RAFT's
+  packages from): J1 runs from its stop, -97.49 deg, to +180. It has a single stop, so nothing stops it the other
+  way; half a turn is as far as the firmware reads a joint at power-up. The trigger runs from -90 deg (the
+  firmware's move range; nothing in the CAD stops it opening that far) to its stop, 0.4. They were -136.28..+136.28
+  (a mirrored guess) and -39.63..0. The web UI's demo mode shows the same ranges. robot_descriptions takes them in
+  its next release.
+- **J1's stop is at -97.49 deg** (was -136.28): the new base's stop block, from the CAD. Catch J1 at its stop again
+  after this update. The stop angles and their pictures: `firmware/docs/stops/`.
+- **The trigger's stop is the handle's face.** Squeeze it flush against the face to capture it; it reads 0.4 deg there
+  (the CAD's contact) and opens toward negative angles, as in the model. It was 39.63 deg, measured from the trigger
+  standing upright, so the 3D view drew a trigger captured at the face 39 deg inside the handle. Catch the trigger at
+  its stop again after this update. The teleoperation placeholders follow: open -40 deg, closed 0.
+- **New damping defaults in Gravity mode**, tuned on the rebuilt arm with the J2 spring: J1 0.015, J3 0.08, J5 0.04,
+  J6 0.03 and the trigger 0.055 Nm s/rad (were J5 0.03, J6 0.02, trigger 0.035); J2 and J4 none.
+- **BOM, J2 counterbalance:** the line is a 0.5 mm braided Kevlar (aramid) line, 80 lb (AliExpress), and the eyelet
+  an M3 eye screw (Amazon.de, pack of 50), with a rendered picture (`BOM reference images/eye_screw.png`); the ceramic
+  thread guide and the PTFE slice stay as alternatives.
+- **BOM and assembly manual: chaining the servos.** Three of the breakout (splitter) boards from the servos' boxes
+  chain the servos; each needs one more 5264-type 3-pin connector soldered on (a new BOM row: 3 connectors).
+- **The BOM's AliExpress springs in the Calibrate page's spring list** (0.8 x 6 x 35 mm first, 790 N/m estimated;
+  `calib_spring` corrects the rate on the arm).
+- **The boot no longer halts when a servo is missing.** After 10 s it goes on with torque off and the fault "servo J4
+  not answering at boot", so the network, the web UI and network updates work and show what is missing, also on PoE
+  without a console. Torque and teleoperation stay refused until every servo answers and the fault is cleared.
 
 ## 1.0.0 (2026-11-04)
 

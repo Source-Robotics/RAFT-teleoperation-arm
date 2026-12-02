@@ -158,9 +158,9 @@ void ServoBus::record(uint8_t seen)
 bool ServoBus::retryOne(uint8_t& seen, RawServoState& r)
 {
     int i = -1;
-    for (int k = 1; k <= kNumJoints; ++k) {           // round robin over the missing ones
+    for (int k = 1; k <= kNumJoints; ++k) {           // round robin over the missing ones that are not gone
         const int j = (lastRetry_ + k) % kNumJoints;
-        if (!((seen >> j) & 1u)) { i = j; break; }
+        if (!((seen >> j) & 1u) && !gone(j)) { i = j; break; }
     }
     if (i < 0) return false;
     lastRetry_ = i;
@@ -210,6 +210,10 @@ uint8_t ServoBus::collectSync(RawServoState& r)
 {
     if (!syncPending_) requestSync();
     syncPending_ = false;
+    // wait for the servos that answer; the gone ones only on a probe read (servo_bus.h)
+    uint8_t expect = 0x7f;
+    if (++collects_ % kProbeEvery != 0)
+        for (int i = 0; i < kNumJoints; ++i) if (gone(i)) expect = (uint8_t)(expect & ~(1u << i));
     uint8_t seen = 0;
     size_t parsed = (size_t)-1;
     for (;;) {
@@ -225,7 +229,7 @@ uint8_t ServoBus::collectSync(RawServoState& r)
                 seen |= bit;
             }
         }
-        if (seen == 0x7f || (int32_t)(micros() - (syncDueUs_ + kLateUs)) >= 0) break;
+        if ((seen & expect) == expect || (int32_t)(micros() - (syncDueUs_ + kLateUs)) >= 0) break;
     }
     record(seen);
     retriedThisTick_ = false;
@@ -261,6 +265,10 @@ void ServoBus::requestSlow()
         slowNext_ = slowTick_ + slowEvery_;
         if (firstRound_ > 0) --firstRound_;
     } else {
+        return;
+    }
+    if (gone(slowWho_)) {            // a gone servo would cost the whole wait: skip it this round
+        if (slowAdvance_) slow_ = (slow_ + 1) % kNumJoints;
         return;
     }
     const uint8_t id = ids_[slowWho_];

@@ -41,7 +41,9 @@ button,input,select{font:inherit;color:inherit}
 .app{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh;height:100dvh}
 .app>header{grid-row:1}.app>.banner{grid-row:2}.app>.cols{grid-row:3}.app>.sbar{grid-row:4}
 /* header */
-header.top{display:flex;align-items:center;gap:12px;height:52px;padding:0 14px 0 16px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
+header.top{display:flex;align-items:center;gap:12px;height:52px;padding:0 14px 0 16px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0;position:relative;z-index:31}
+/* the header sits above .modal (30): LIMP must work while a dialog or the search box is open */
+body.stale .cols,body.stale .sbar{opacity:.55}   /* the connection dropped: these are the last values, not live */
 .brand{display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none;flex:none}
 .brand b{font-weight:800;letter-spacing:.16em;font-size:15px}.brand small{color:var(--muted);font-size:12px}
 .mark{width:26px;height:26px;flex:none}.mark rect{fill:var(--primary)}.mark path{fill:none;stroke:var(--onprimary);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.mark circle{fill:var(--onprimary)}
@@ -255,7 +257,7 @@ label{display:inline-flex;align-items:center;gap:7px}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1023px){.app{display:block;height:auto}.cols,.cols.wp{display:flex;flex-direction:column}
 .work,.stage{display:contents}.nav{order:0}.view{order:1;margin:10px 10px 0}.insp{order:2}.dock{order:3;margin:10px}.wide{order:1}
-header.top{position:sticky;top:0;z-index:7}
+header.top{position:sticky;top:0;z-index:31}
 .nav{position:sticky;top:52px;z-index:6;flex-direction:row;overflow-x:auto;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}.nav .grp{display:none}.nav .lbl{display:inline}.nav .nb{display:inline-flex}
 .nav button{flex:none;padding:0 12px;justify-content:flex-start}.nav button.on::before{display:none}
@@ -429,7 +431,7 @@ header.top{position:sticky;top:0;z-index:7}
       </div>
       <div class="card"><h3><span>Per joint (Gravity mode)</span></h3>
         <div class="pj" id="pj"><span class="hd">Joint</span><span class="hd">Gravity ×</span><span class="hd">Damping Nm·s/rad</span></div>
-        <p class="help"><b>Gravity factor</b>: on top of the gravity compensation, for a joint whose load the CAD misses (it speeds up as it slides). Raise in 0.1 steps until it stays; lower it if it creeps the other way. <b>Damping</b>: a gentle brake on a joint that keeps coasting after you let go. Defaults J5 0.03, J6 0.02, trigger 0.035 (arm_design.h); too much makes it feel sticky. Changes here are not saved.</p>
+        <p class="help"><b>Gravity factor</b>: on top of the gravity compensation, for a joint whose load the CAD misses (it speeds up as it slides). Raise in 0.1 steps until it stays; lower it if it creeps the other way. <b>Damping</b>: a gentle brake on a joint that keeps coasting after you let go. Defaults J1 0.015, J3 0.08, J5 0.04, J6 0.03, trigger 0.055 (arm_design.h); too much makes it feel sticky. Changes here are not saved.</p>
       </div>
       <div class="card"><h3><span>Move to</span><button class="btn sm ghost" id="mvCopy">Copy current pose</button></h3>
         <div id="mvSliders"></div>
@@ -477,8 +479,9 @@ header.top{position:sticky;top:0;z-index:7}
         <div class="bar" id="calBar" hidden><i></i></div>
         <div class="row" id="calAbortRow" hidden style="margin-top:9px"><button class="btn sm" id="calAbort">Abort</button></div>
         <details class="step" id="st1"><summary><span class="n">1</span>Zero at the stops<span class="st"></span></summary><div class="body">
-          <p>The arm stays limp. One joint at a time: turn it gently against its mechanical stop, press <b>Capture</b> and hold it still for a moment. That sets the joint's zero. Once saved, this never has to be repeated: the servos remember their position through power-offs.</p>
+          <p>The arm stays limp. One joint at a time: turn it gently against its mechanical stop, press <b>Capture</b> and hold it still for a moment. That sets the joint's zero. Once saved, this never has to be repeated: the servos remember their position through power-offs. The amber arm in the 3D view shows which way the joint goes to its stop.</p>
           <div class="stopnow" id="stopNow">-</div>
+          <label class="small" style="display:block;margin:0 0 8px"><input type="checkbox" id="calOnly"> Show only the amber arm (the real one comes back while a capture runs)</label>
           <div class="row"><button class="btn primary" id="stopCap">Capture</button><button class="btn" id="stopSkip">Next joint</button></div>
           <div class="jgrid" id="stopGrid" style="margin-top:9px"></div>
           <p style="margin-top:10px">When every joint has a ✓: put the arm in the standby pose. Every joint should read about 0° (Joints panel) and the 3D arm should copy the real one. Then save (step 4).</p>
@@ -625,9 +628,11 @@ const DEFAULT_HELLO = {
   dh: [[0.05122, 0.013, -PI / 2, 0], [0, 0.1, PI, -PI / 2], [0, -0.02416, PI / 2, PI], [-0.09792, 0, -PI / 2, 0], [0, 0, PI / 2, 0], [-0.078277, 0, PI, PI]],
   grip_r: [0, 0, -1, -1, 0, 0, 0, 1, 0], grip_p: [0, -0.01129, -0.042567],
   grip_r_left: [0, 0, 1, 1, 0, 0, 0, 1, 0], grip_p_left: [0, 0.01129, -0.042567],
-  lim_deg: [[-136, 136], [-105, 130], [-75, 150], [-158, 158], [-120, 120], [-149, 149], [0, 40]],
+  lim_deg: [[-97, 180], [-105, 130], [-75, 150], [-158, 158], [-120, 120], [-149, 149], [-90, 0]],
   rest_deg: [0, -82, -80, 0, 0, 0, 0],
-  springs: [{ name: 'Z-075NI', shop: 'federnshop', k: 565, a_mm: 13, b_mm: 20 }, { name: 'Z-078AI', shop: 'federnshop', k: 718, a_mm: 13, b_mm: 20 },
+  springs: [{ name: '0.8 x 6 x 35 mm (BOM)', shop: 'AliExpress', k: 790, a_mm: 13, b_mm: 20 }, { name: '0.8 x 6 x 40 mm', shop: 'AliExpress', k: 660, a_mm: 13, b_mm: 20 },
+            { name: '0.8 x 7 x 30 mm', shop: 'AliExpress', k: 640, a_mm: 13, b_mm: 20 },
+            { name: 'Z-075NI', shop: 'federnshop', k: 565, a_mm: 13, b_mm: 20 }, { name: 'Z-078AI', shop: 'federnshop', k: 718, a_mm: 13, b_mm: 20 },
             { name: 'Z-078I', shop: 'federnshop', k: 824, a_mm: 13, b_mm: 20 }, { name: 'Z-077AI', shop: 'federnshop', k: 1027, a_mm: 13, b_mm: 20 }],
   sys: { host: 'demo' },
 };
@@ -635,7 +640,8 @@ const DEFAULT_HELLO = {
 const S = {
   hello: null, st: null, f: null, fNew: false, hm: null, conn: 'connecting', rate: store.get('rate', 20), units: store.get('units', 'deg'),
   fCount: 0, fps: 0, fpsT: performance.now(), rtt: null, target: null, showFol: store.get('showFol', true),
-  calSeq: null, calKind: '', hist: [], modelErr: null, grabMode: false, pull: null, hidden: false, rateSent: null, mode: null,
+  calOnlyGhost: store.get('calOnlyGhost', false),
+  calSeq: null, calKind: '', hist: [], modelErr: null, grabMode: false, pull: null, hidden: document.visibilityState === 'hidden', rateSent: null, mode: null,
 };
 
 // ---------------------------------------------------------------- vectors and forward kinematics
@@ -983,8 +989,8 @@ function glClear() {
   glSize();
   G.gl.clearColor(0, 0, 0, 0); G.gl.clear(G.gl.COLOR_BUFFER_BIT);
 }
-// ghosts: [{q: rad[7], color: [r,g,b,a]}]
-function glRender(q, ghosts) {
+// ghosts: [{q: rad[7], color: [r,g,b,a], from}]; hideArm: only the grid and the ghosts (the calibration demo)
+function glRender(q, ghosts, hideArm) {
   const gl = G.gl;
   glSize();
   gl.viewport(0, 0, glc.width, glc.height);
@@ -1003,14 +1009,16 @@ function glRender(q, ghosts) {
   glLines(G.axes, 4, C4.grid2);
   const T = fk(q);
   // planar shadow, each pixel darkened once (stencil)
-  gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
-  gl.uniform4fv(G.u.uColor, C4.shadow);
-  for (const p of G.parts) { gl.uniformMatrix4fv(G.u.uM, false, mulM(shadowM(G.floorZ), partM(T, p))); glDrawPart(p); }
-  gl.disable(gl.STENCIL_TEST);
+  if (!hideArm) {
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    gl.uniform4fv(G.u.uColor, C4.shadow);
+    for (const p of G.parts) { gl.uniformMatrix4fv(G.u.uM, false, mulM(shadowM(G.floorZ), partM(T, p))); glDrawPart(p); }
+    gl.disable(gl.STENCIL_TEST);
+  }
   // the arm
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
   gl.uniform1i(G.u.uLit, 1);
-  for (const p of G.parts) {
+  if (!hideArm) for (const p of G.parts) {
     gl.uniformMatrix4fv(G.u.uM, false, partM(T, p));
     const mt = G.mats[p.mat];                 // the model's palette: printed parts, servos, horns, screws
     gl.uniform4fv(G.u.uColor, mt.c); gl.uniform1f(G.u.uSpec, mt.s);
@@ -1018,9 +1026,11 @@ function glRender(q, ghosts) {
   }
   // see-through ghosts (move target, PAR6 follower), one even layer each: a depth-only pass finds the nearest
   // surface, then only that surface is tinted, so no inner parts show through. The base never moves: skipped.
+  // gh.from: only the parts from that frame on (the calibration demo shows just what its joint moves; 0 takes the
+  // base too, when the real arm is hidden).
   for (const gh of ghosts) {
     const Tg = fk(gh.q);
-    const moving = G.parts.filter((p) => p.frame > 0);
+    const moving = G.parts.filter((p) => p.frame >= (gh.from ?? 1));
     gl.disable(gl.BLEND); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.depthFunc(gl.LESS);
     for (const p of moving) { gl.uniformMatrix4fv(G.u.uM, false, partM(Tg, p)); glDrawPart(p); }
     gl.enable(gl.BLEND); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.EQUAL);
@@ -1045,6 +1055,26 @@ function drawHotJoints(sk, temps) {
 }
 // the PAR6 follower from the live frame (fresh only while its flag is set), in RAFT's CAD convention
 const follower = () => S.f && S.f.qF && (S.f.flags & 256) ? S.f.qF : null;
+// Calibrate step 1: a see-through copy of the parts the joint moves shows its way to the stop, on a loop: from
+// standby to the stop and back (the trigger from open, -40 deg, onto the handle's face). The joints before it keep
+// the drawn arm's angles, so the copy hangs on the arm as drawn; the ones after it stay at standby. With "Show only
+// the amber arm" every other joint stays at standby (no real arm to hang on). Only while step 1 is open on the
+// Calibrate page and no capture runs; rad[7] or null.
+function stopDemoQ() {
+  if (page !== 'cal' || !S.st || !S.hello || (S.st.calib || 'idle') !== 'idle') return null;
+  const st1 = $('#st1');
+  if (!st1 || !st1.open) return null;
+  const j = S.stopJ, stop = (S.st.stop_deg || [])[j];
+  if (stop === undefined) return null;
+  const from = j === 6 ? -40 : 0;
+  const t = (performance.now() / 1000) % 4.5;   // 1.6 s out, 1.2 s at the stop, 1.2 s back, 0.5 s at the start
+  const ease = (x) => 0.5 - 0.5 * Math.cos(PI * Math.min(1, Math.max(0, x)));
+  const u = t < 1.6 ? ease(t / 1.6) : t < 2.8 ? 1 : t < 4.0 ? 1 - ease((t - 2.8) / 1.2) : 0;
+  const live = S.f && !S.calOnlyGhost ? S.f.q : [0, 0, 0, 0, 0, 0, 0];
+  const q = live.map((v, i) => (i < j ? v : 0));
+  q[j] = (from + (stop - from) * u) * D2R;
+  return q;
+}
 function draw() {
   dirty = false;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1056,22 +1086,25 @@ function draw() {
   const q = S.f ? S.f.q : [0, 0, 0, 0, 0, 0, 0];
   const sk = skeleton(q);
   const fol = S.showFol ? follower() : null;
-  const tgt = S.target ? S.target.map((d) => d * D2R) : null;
+  const demo = stopDemoQ();
+  const tgt = demo || (S.target ? S.target.map((d) => d * D2R) : null);   // the stop demo takes the target's place
+  const only = !!demo && S.calOnlyGhost;      // "Show only the amber arm": no real arm, shadow, markers or triad
   if (G.ready) {
     const ghosts = [];
-    if (fol) ghosts.push({ q: fol, color: [C4.ghostF[0], C4.ghostF[1], C4.ghostF[2], 0.42] });
-    if (tgt) ghosts.push({ q: tgt, color: [C4.ghostT[0], C4.ghostT[1], C4.ghostT[2], 0.5] });
-    glRender(q, ghosts);
-    drawHotJoints(sk, S.f ? S.f.temp : null);
+    if (fol && !only) ghosts.push({ q: fol, color: [C4.ghostF[0], C4.ghostF[1], C4.ghostF[2], 0.42] });
+    if (only) ghosts.push({ q: demo, color: [C4.ghostT[0], C4.ghostT[1], C4.ghostT[2], 0.3], from: 0 });   // the whole arm, faint
+    if (tgt) ghosts.push({ q: tgt, color: [C4.ghostT[0], C4.ghostT[1], C4.ghostT[2], demo ? 0.62 : 0.5], from: demo ? S.stopJ + 1 : 1 });
+    glRender(q, ghosts, only);
+    if (!only) drawHotJoints(sk, S.f ? S.f.temp : null);
   } else {
     glClear();
     drawGrid();
-    drawShadow(sk);
-    if (fol) drawGhost(skeleton(fol), C.ghostF, 0.42, false);
+    if (!only) drawShadow(sk);
+    if (fol && !only) drawGhost(skeleton(fol), C.ghostF, 0.42, false);
     if (tgt) drawGhost(skeleton(tgt), C.ghostT, 0.55, true);
-    drawArm(sk, S.f ? S.f.temp : null);
+    if (!only) drawArm(sk, S.f ? S.f.temp : null);
   }
-  drawTriad(sk.T[6]);
+  if (!only) drawTriad(sk.T[6]);
   if (S.pull) {
     const a = P(sk.T[6].p), b = P(S.pull);
     if (a && b) {
@@ -1080,9 +1113,15 @@ function draw() {
     }
   }
   if (!S.f) message(S.conn === 'live' ? 'Waiting for the first frame...' : 'Not connected: showing the zero pose');
+  else if (S.conn !== 'live' && S.conn !== 'demo') message('Not connected: the last values received, not live');
   else if (S.st && S.st.calibrated === false) message('Not calibrated yet: these angles are uncorrected (Calibrate)');
 }
-function loop() { if (dirty) { draw(); S.draws = (S.draws || 0) + 1; } requestAnimationFrame(loop); }
+function loop() {
+  const demo = !!stopDemoQ();                 // the stop demo animates: draw every frame, and once more when it ends
+  if (dirty || demo || S.demoWas) { draw(); S.draws = (S.draws || 0) + 1; }
+  S.demoWas = demo;
+  requestAnimationFrame(loop);
+}
 function saveCam() { store.set('camYaw', cam.yaw); store.set('camPitch', cam.pitch); store.set('camDist', cam.dist); }
 function setView(v) { const p = VIEWS[v]; cam.yaw = p[0]; cam.pitch = p[1]; cam.dist = p[2]; cam.tgt = [0.08, 0, 0.1]; saveCam(); dirty = true; }
 
@@ -1147,6 +1186,8 @@ function setConn(c) {
   S.conn = c;
   $('#cDot').className = 'dot' + (c === 'live' || c === 'demo' ? ' live' : c === 'connecting' ? ' wait' : ' bad');
   $('#cConnT').textContent = c === 'live' ? 'live' : c === 'demo' ? 'demo' : c === 'connecting' ? 'connecting' : 'offline';
+  // after a drop the pose, mode and teleop stage are the last ones received: dim them until the arm is back
+  document.body.classList.toggle('stale', c !== 'live' && c !== 'demo' && !!S.f);
   dirty = true;
 }
 function connect() {
@@ -1271,6 +1312,7 @@ function onFrame(f) {
 function onHello(hl) {
   S.hello = hl;
   buildMove(); buildStopGrid(); buildAdv(); buildSprings();
+  S.spInit = false;   // the rebuilt spring list starts at "No spring": take the arm's spring again from the next status
   $('#simCard').hidden = !hl.sim;
   $('#cHost').textContent = DEMO ? '' : location.hostname || (hl.sys && hl.sys.host) || '';
   $('#conn').title = 'Firmware ' + hl.fw;
@@ -1444,6 +1486,9 @@ function buildMove() {
       oninput: (e) => { if (!S.target) S.target = (S.f ? S.f.q.map((v) => v * R2D) : [0, 0, 0, 0, 0, 0, 0]); S.target[i] = +e.target.value; showTarget(); } });
     box.append(h('div', { class: 'mv' }, h('b', null, 'J' + (i + 1)), r, h('span', { class: 'num right', id: 'mvV' + i }, '0.0°')));
   });
+  // rebuilt (a new hello after a reconnect, the hand, new ranges): show the target that is still set, else the live pose
+  const src = S.target || (S.f ? S.f.q.map((v) => v * R2D) : null);
+  if (src) setTargetFrom(src, !!S.target);
 }
 function setTargetFrom(deg, show) {
   if (!S.hello) return;
@@ -1631,6 +1676,7 @@ function renderStop(st) {
   const box = $('#stopNow');
   box.classList.toggle('run', running);
   if (running) box.innerHTML = '<b>' + STOP_NAMES[j] + ':</b> hold it still against the stop...';
+  else if (j === 6) box.innerHTML = '<b>Trigger:</b> squeeze it gently flush against the handle\'s face' + where + ', keep it there, then press Capture.';
   else box.innerHTML = '<b>' + STOP_NAMES[j] + ':</b> turn it gently against its mechanical stop' + where + ', keep it there, then press Capture.';
   $('#stopCap').textContent = 'Capture ' + (j === 6 ? 'trigger' : 'J' + (j + 1)) + ' at its stop';
   $('#stopCap').disabled = (st.calib || 'idle') !== 'idle';
@@ -1730,6 +1776,8 @@ $('#tOri').onchange = (e) => cmd({ cmd: 'orient_lock', on: e.target.checked });
 $('#tGuide').onchange = (e) => cmd({ cmd: 'guide', type: e.target.value });
 $('#showFol').checked = S.showFol;
 $('#showFol').onchange = (e) => { S.showFol = e.target.checked; store.set('showFol', S.showFol); dirty = true; };
+$('#calOnly').checked = S.calOnlyGhost;
+$('#calOnly').onchange = (e) => { S.calOnlyGhost = e.target.checked; store.set('calOnlyGhost', S.calOnlyGhost); dirty = true; };
 $('#stMe').onclick = () => cmd({ cmd: 'stream', port: +$('#stPort').value || 5005 }, 'Leader frames now go to this computer');
 $('#tRate').onchange = (e) => cmd({ cmd: 'teleop_rate', hz: +e.target.value }, 'Link: ' + e.target.selectedOptions[0].textContent);
 $('#tFilt').onchange = (e) => cmd({ cmd: 'teleop_filter', hz: +e.target.value }, +e.target.value > 0 ? 'Target filter ' + e.target.value + ' Hz' : 'Target filter off');
@@ -2250,6 +2298,7 @@ async function scopeCapture() {
     toast(e.message, 'bad');
     $('#scState').textContent = 'failed';
     $('#scState').className = 'chip';
+    send({ cmd: 'scope_free' }).catch(() => {});   // the capture's buffer on the arm (28 kB for 2 s)
   } finally { $('#scGo').disabled = false; }
 }
 function drawScope() {
@@ -2331,8 +2380,11 @@ function parseLine(s) {
   const parts = s.split(/\s+/), c = parts[0], a = parts.slice(1).join(' ');
   const o = { cmd: c };
   if (!a) return o;
-  if (/^-?[\d.]+$/.test(a)) o[c === 'calib_stop' || c === 'calib_torque' || c === 'servo_info' ? 'joint' : 'value'] = +a;
-  else o[c === 'mode' ? 'mode' : c === 'spring' ? 'type' : 'host'] = a;
+  // the same rules as the serial console (main.cpp serialCommand): these take text even when it starts with a digit
+  const key = { mode: 'mode', spring: 'type', set_name: 'name', teleop_start: 'host', stream: 'host' }[c];
+  if (key) o[key] = a;
+  else if (/^-?(\d+\.?\d*|\.\d+)$/.test(a)) o[c === 'calib_stop' || c === 'calib_torque' || c === 'servo_info' ? 'joint' : 'value'] = +a;
+  else o.host = a;
   return o;
 }
 const conHist = store.get('conHist', []);
@@ -2527,12 +2579,12 @@ const demo = {
     return { ok: true, name: '', hand: this.hand, mode: MODES[this.mode], fault: '', model_ok: true, calibrated: true, cal_flags: [3, 7, 7, 3, 3, 3, 3],
              spring: { type: 1, k: 824, a_mm: 13, b_mm: 20, scale: 1.098 }, kt: [0.441, 0.397, 0.486, 0.441, 0.441, 0.441, 0.441],
              gravity_scale: 1, hold_friction: 0.3, hold_stiffness: 1, hold_position: true, pos_mask: 0, joint_gravity: [1, 1, 1, 1, 1, 1, 1],
-             joint_damping: [0, 0, 0, 0, 0.03, 0.02, 0.035], auto_rest: false, idle_s: 10, ma_per_unit: 3.25, pi_host: '', stream: ':5005', unsaved: false,
+             joint_damping: [0.015, 0, 0.08, 0, 0.04, 0.03, 0.055], auto_rest: false, idle_s: 10, ma_per_unit: 3.25, pi_host: '', stream: ':5005', unsaved: false,
              calib: 'idle', calib_joint: 0, last_calib: '', last_calib_ok: true, calib_seq: 0, teleop: 'OFF', link: 'IDLE', link_error: '',
-             range_deg: DEFAULT_HELLO.lim_deg, stop_deg: [-136.28, -83.96, 92.81, -158.56, 119.72, 149.37, 39.63], friction_nm: [0, 0.021, 0.019, 0, 0, 0, 0],
+             range_deg: DEFAULT_HELLO.lim_deg, stop_deg: [-97.49, -83.96, 92.81, -158.56, 119.72, 149.37, 0.4], friction_nm: [0, 0.021, 0.019, 0, 0, 0, 0],
              precision: 1, locks: 0, guide: 'none', link_rate_hz: 50, teleop_filter_hz: 0, servo_test: null,
              settings: { auto_reclaim: false, require_enable: false, passivity: true, barriers_always: false, force_gain: 0, force_sign: -1, force_deadband: 0.3,
-                         friction_scale: 0, trigger_deg: [0, 60], gripper_raw: [0, 255] },
+                         friction_scale: 0, trigger_deg: [-40, 0], gripper_raw: [0, 255] },
              buttons: { enable: false, clutch: false }, replay: { n: 0, dt_ms: 20, state: 'idle', t: 0, len_s: 0, speed: 1, note: '' } };
   },
   command(o) {

@@ -47,14 +47,15 @@ void setup()
   Serial.println("=== Ethernet Test Started ===");
 
   WiFi.onEvent(WiFiEvent);
-  // ESP32-POE2 (WROVER-E, PSRAM on GPIO16/17): the PHY clock comes from GPIO0; ESP32-PoE (WROOM): from GPIO17
-  if (psramInit()) {
-    Serial.println("Olimex ESP32-POE2 (PSRAM found): Ethernet clock on GPIO0");
-    ETH.begin(0, 12, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO0_OUT);
-  } else {
-    Serial.println("Olimex ESP32-PoE (no PSRAM): Ethernet clock on GPIO17");
-    ETH.begin();
-  }
+  // ESP32-POE2 (env test_ethernet_poe2): the PHY clock comes from GPIO0; ESP32-PoE (env test_ethernet): from GPIO17.
+  // Set by the build, not by looking for the POE2's PSRAM: psramInit() was false on the first ESP32-POE2.
+#if defined(RAFT_BOARD_POE2)
+  Serial.println("Olimex ESP32-POE2: Ethernet clock on GPIO0");
+  ETH.begin(0, 12, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO0_OUT);
+#else
+  Serial.println("Olimex ESP32-PoE: Ethernet clock on GPIO17");
+  ETH.begin();
+#endif
 
   Serial.println("Waiting for Ethernet connection...");
 }

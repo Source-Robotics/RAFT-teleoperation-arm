@@ -1,4 +1,8 @@
 # Safety Warning & Disclaimer
+
+> [!WARNING]
+> RAFT MOVES BY ITSELF UNDER SOFTWARE CONTROL, AND IN TELEOPERATION IT MOVES PAR6, A LARGER ROBOT THAT CAN CAUSE SEVERE INJURY. YOU MUST READ THIS DOCUMENT IN FULL BEFORE USING ANY PROJECT FILES. BY PROCEEDING, YOU ACKNOWLEDGE AND ACCEPT ALL RISKS AND AGREE TO USE THIS PROJECT ENTIRELY AT YOUR OWN RESPONSIBILITY.
+
 ## Definitions
 
 For the purposes of this Safety Warning & Disclaimer, “PROJECT” refers to all materials, files, designs, models, simulations, URDF/MJCF files, control software, firmware, documentation, and any modifications or derivatives provided as part of this robotic arm project.
@@ -34,6 +38,17 @@ RAFT is a small arm, but it is driven by servos under software control and it co
   else wired to it must have a floating output. Plug and unplug servos only with the power off.
 - **No login.** The web UI and TCP port 5000 have no password: anyone on the same network can move the arm and,
   through it, PAR6. Use it on a network you trust.
+
+# Development status and your responsibility
+
+This project includes experimental software, hardware designs, and assembly documentation that are still under development and may contain bugs, errors, or incomplete features. By using, building, or modifying this project, you acknowledge that:
+
+* You use this project entirely at your own risk
+* You are solely responsible for safe assembly, testing, and operation
+* No guarantee is made regarding correctness, safety, or reliability
+* The authors are not responsible for any damage, injury, or loss resulting from the use or misuse of this project
+* Hardware performance and safety depend on user assembly, component quality, calibration, and handling, which cannot be guaranteed
+* This project is provided “as is.” If you choose to build a device yourself using these files, designs, or instructions, you do so without any warranties or guarantees, including regarding safety, reliability, or suitability for any particular purpose.
 
 # Disclaimer
 

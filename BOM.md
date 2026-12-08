@@ -20,9 +20,10 @@ The bench items the bring-up uses besides these are at the end.
 
 | Diameter / Type | Length | Quantity | Description | Link |
 |-----------------|--------|----------|-------------|------|
-| M2 | 4 or 5 mm | 33 | Printed parts to the servo horns (4 per horn, 7 horns): 28 used, plus 5 spare | |
+| M2 | 4 or 5 mm | 28 used | Use the 4 screws supplied with each servo to fasten the next printed part to its horn. Keep extra screws as spares. | |
 | M3 | 8 mm | 25 | The ESP32-POE2 under the Electronics case (4), the Base under the Electronics case (4), the lids (4 on the Electronics lid, 2 each on the Shoulder and Elbow lids) and the 4 joint stops: a printed part stops against the screw at the joint's limit. 20 used, plus 5 spare | |
-| Servo screws | | come with the servos | Servo bodies into the printed parts, and each horn onto its servo | |
+| Servo mounting screws | | 4 supplied per servo | Secure the servo body in the printed housing. | |
+| Horn centre screw | | 1 supplied per servo | Secures the horn to the loose servo before the servo goes into its housing. | |
 
 ---
 

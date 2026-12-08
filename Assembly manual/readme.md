@@ -29,10 +29,11 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
 
 ## How it goes together
 
-Every joint is built the same way:
-- **Servo:** it sits in one printed part, fixed with the 4 screws that come with it.
-- **Horn:** it goes onto the servo's output with its own screw (it comes with the servo).
-- **Next part:** it fixes to the horn with 4 M2 screws (4 or 5 mm).
+Use this order at each joint.
+
+1. Attach the horn to the loose servo with the supplied centre screw.
+2. Fit the servo and horn into the printed housing. Use the four mounting screws supplied with the servo to secure its body.
+3. Fasten the next printed part to the horn with the four supplied M2 screws (4 or 5 mm).
 
 | Joint | Servo ID | Servo sits in | Its horn carries |
 |---|---|---|---|
@@ -72,74 +73,95 @@ A see-through part has a servo going into it. A part drawn away from the arm goe
 
 ## Steps
 
-### 1. J1 servo into the Electronics case
+### 1. J1 servo, ESP32-POE2 and Base
 
-Fit the J1 servo (ID 0) into the Electronics case with its 4 screws, then its horn onto the output with the horn
-screw. Lead the servo's cable down under the Electronics case, where the ESP32-POE2 goes in step 9.
+**1a.** Attach the J1 horn to the loose J1 servo (ID 0) with its supplied centre screw. Fit the servo into the
+Electronics case using its four supplied mounting screws. Route the servo cable down into the controller space.
 
-![Step 1](images/01_base.png)
+![Step 1a. J1 servo with the horn fitted in the Electronics case](images/01_base.png)
+
+**1b.** Turn the Electronics case over to reach its underside. Fix the ESP32-POE2 under it with 4 × M3 × 8.
+Fit it with the parts facing down in the finished arm and the Ethernet jack towards the rear. The screws go through
+the board's four mounting holes and cut their threads in the Electronics case.
+
+![Step 1b. Mount the ESP32-POE2 under the Electronics case](images/01b_esp32.png)
+
+With power disconnected, wire EXT1 to the TTLinker and servo supply switch while the underside is accessible.
+Connect the J1 lead to the servo bus. See [Wiring](#wiring).
+
+**1c.** Put the Base under the Electronics case. Fit 4 × M3 × 8 through the four corner holes in the case floor
+into the Base's walls. The arm stands on the Base. The Ethernet jack remains accessible from the rear. Leave the
+Electronics lid off until the servo chain is connected and the cable routing has been checked.
+
+![Step 1c. Fasten the Base under the Electronics case](images/01c_housing.png)
 
 ### 2. Shoulder
 
-**2a.** Fix the Shoulder to J1's horn with 4 × M2.
+**2a.** Fix the Shoulder to J1's horn with the four M2 screws supplied with the J1 servo.
 
 ![Step 2a](images/02a_shoulder.png)
 
-**2b.** Fit the J2 servo (ID 1) into the Shoulder, and its horn onto it. Screw in the M3 × 8 stop screw. Close the
-Shoulder with its lid and 2 × M3 × 8.
+**2b.** Attach the J2 horn to the loose J2 servo (ID 1) with its supplied centre screw. Fit the servo and horn into
+the Shoulder. Secure the servo body with its four supplied mounting screws. Screw in the M3 × 8 stop screw.
+Close the Shoulder with its lid and 2 × M3 × 8.
 
 ![Step 2b](images/02b_j2_servo.png)
 
 ### 3. Upper arm onto J2's horn
 
-Fix the lower end of the Upper arm to J2's horn with 4 × M2, standing vertical.
+Hold the Upper arm upright. Fix its lower end to J2's horn with the four M2 screws supplied with the J2 servo.
 
 ![Step 3](images/03_upper_arm.png)
 
 ### 4. Elbow
 
-**4a.** Fit the J3 servo (ID 2) and the J4 servo (ID 3) into the Elbow, each with its horn. Screw in the M3 × 8 stop
-screw. Close the Elbow with its lid and 2 × M3 × 8.
+**4a.** Fit the horns to the loose J3 (ID 2) and J4 (ID 3) servos using their supplied centre screws. Install the two
+servo and horn assemblies in the Elbow. Secure each servo with its four supplied mounting screws. Screw in the
+M3 × 8 stop screw. Close the Elbow with its lid and 2 × M3 × 8.
 
 ![Step 4a](images/04a_elbow_servos.png)
 
-**4b.** Fix J3's horn to the upper end of the Upper arm with 4 × M2.
+**4b.** Fasten the Elbow to the upper end of the Upper arm through J3's horn. Use the four M2 screws supplied with
+the J3 servo.
 
 ![Step 4b](images/04b_elbow_on.png)
 
 ### 5. Lower arm
 
-**5a.** Fix the Lower arm to J4's horn with 4 × M2.
+**5a.** Fix the Lower arm to J4's horn with the four M2 screws supplied with the J4 servo.
 
 ![Step 5a](images/05a_lower_arm.png)
 
-**5b.** Fit the J5 servo (ID 4) into the Lower arm, and its horn onto it. Screw in the M3 × 8 stop screw.
+**5b.** Attach the J5 horn to the loose J5 servo (ID 4) with its supplied centre screw. Install the servo and horn in
+the Lower arm using the four supplied mounting screws. Screw in the M3 × 8 stop screw.
 
 ![Step 5b](images/05b_j5_servo.png)
 
 ### 6. Wrist
 
-**6a.** Fix the Wrist to J5's horn with 4 × M2.
+**6a.** Fix the Wrist to J5's horn with the four M2 screws supplied with the J5 servo.
 
 ![Step 6a](images/06a_wrist.png)
 
-**6b.** Fit the J6 servo (ID 5) into the Wrist, and its horn onto it. Screw in the M3 × 8 stop screw.
+**6b.** Attach the J6 horn to the loose J6 servo (ID 5) with its supplied centre screw. Install the servo and horn in
+the Wrist using the four supplied mounting screws. Screw in the M3 × 8 stop screw.
 
 ![Step 6b](images/06b_j6_servo.png)
 
 ### 7. Gripper handle
 
-**7a.** Fix the Gripper handle to J6's horn with 4 × M2.
+**7a.** Fix the Gripper handle to J6's horn with the four M2 screws supplied with the J6 servo.
 
 ![Step 7a](images/07a_handle.png)
 
-**7b.** Fit the trigger servo (ID 6) into the handle, and its horn onto it.
+**7b.** Attach the trigger horn to the loose trigger servo (ID 6) with its supplied centre screw. Install the servo
+and horn in the handle using the four supplied mounting screws.
 
 ![Step 7b](images/07b_j7_servo.png)
 
 ### 8. Gripper trigger onto its horn
 
-Fix the Gripper trigger to the trigger servo's horn with 4 × M2.
+Fix the Gripper trigger to the trigger servo's horn with the four M2 screws supplied with that servo.
 
 ![Step 8](images/08_trigger.png)
 
@@ -149,31 +171,15 @@ arm's mirror image. Every other part, and the J6 stop screw (step 6b), stay as t
 plane. The trigger servo then sits the other way round in its pocket. In the web UI, set Settings, This arm, Handle
 to Left hand, then catch the trigger at its stop again (Calibrate).
 
-### 9. ESP32-POE2 and Base
+### 9. Electronics lid
 
-**9a.** Lay the arm on its side, so you can reach under the Electronics case. Fix the ESP32-POE2 under it with
-4 × M3 × 8, its parts facing down and its Ethernet jack toward the back of the arm. The screws go up through the
-board's four mounting holes and cut their thread in the Electronics case's holes.
-
-![Step 9a](images/09_esp32.png)
-
-Now wire the board, while it is open: EXT1 to the TTLinker and the switch, the TTLinker to J1's servo cable (see
-[Wiring](#wiring)).
-
-**9b.** Put the Base under the Electronics case and fix it with 4 × M3 × 8 from above: through the four holes in the
-corners of the Electronics case's floor into the Base's walls. The arm stands on the Base. It is open at the front
-and at the back, where the network cable plugs into the board.
-
-![Step 9b](images/09b_housing.png)
-
-### 10. Electronics lid
-
+Finish connecting the servo chain and check the cable routing with power off.
 Close the Electronics case with its lid and 4 × M3 × 8.
 
-![Step 10](images/10_base_lid.png)
+![Step 9. Close the Electronics case](images/09_base_lid.png)
 
-**Check every joint.** Turn each joint gently by hand from stop to stop. It must reach both stops without rubbing or
-catching a cable.
+**Check every joint.** With power off, move each joint gently by hand through its travel. Check that cables move
+freely without rubbing or pulling.
 
 ## Wiring
 

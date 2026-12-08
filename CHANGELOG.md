@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Assembly order.** Fit each horn to its loose servo with its supplied centre screw before installing the servo.
+  The ESP32-POE2 and Base go into the case immediately after the J1 servo. The assembly drawings and BOM identify
+  the supplied mounting screws and the four supplied M2 screws per horn.
 - **Left- or right-hand handle.** Settings, This arm, Handle (`set_hand`): a left-hand arm is the right one's mirror
   image, with the Gripper handle and the Gripper trigger printed mirrored (assembly manual, step 8). The firmware
   turns the trigger servo the other way round, uses the mirrored handle and trigger hinge in the gravity model and
@@ -20,8 +23,8 @@
   J1, whose axis is vertical, so the gravity model does not change. The print table holds for the new parts (it still
   calls the Electronics case and its lid Base and Base lid); the 3MF bundles are still the old ones: the assembly
   manual says which parts to print from the STEP files.
-- **Assembly manual and BOM for the new base.** Step 9a fixes the ESP32-POE2 under the Electronics case with
-  4 × M3 × 8, its parts facing down; 9b adds the Base under it (4 × M3 × 8 through the case's floor); step 10 closes
+- **Assembly manual and BOM for the new base.** Step 1b fixes the ESP32-POE2 under the Electronics case with
+  4 × M3 × 8, its parts facing down. Step 1c adds the Base under it (4 × M3 × 8 through the case's floor). Step 9 closes
   the Electronics lid with 4 × M3 × 8. Every picture is rendered again from the new model;
   `tools/render_assembly.py` takes the board from the base's mesh and draws these screws at the holes in the CAD. BOM: 25 M3 × 8 (20 used), 33 M2 (the board's
   three M2 are gone), the ESP32-POE2's picture and its user manual in `datasheets/`.

@@ -14,8 +14,7 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
   "Base lid"; the Base under the case is not in it: print it with the same settings (it does not move, so its mass
   does not matter). Print from the [STEP files](../STEP%20files): PrusaSlicer, Bambu Studio and OrcaSlicer open them
   directly.
-- **Print four ESP32-POE2 mounting spacers.** The assembly CAD shows about 2.2 mm of space between the board and
-  the Electronics case at the mounting holes.
+- **Print four ESP32-POE2 mounting spacers:** [`Spacer.STEP`](../STEP%20files/Spacer.STEP), 4 mm high.
 - **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. It is easiest to
   set them before they go into the arm: follow [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids),
   one servo at a time, then put a label with its joint on each servo.

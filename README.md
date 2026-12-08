@@ -96,7 +96,7 @@
 
 | Folder | What is in it |
 |---|---|
-| [`STEP files`](STEP%20files/) | the 12 printed parts |
+| [`STEP files`](STEP%20files/) | the 12 printed parts and the spacer for the ESP32-POE2 (print four) |
 | [`3D print files`](3D%20print%20files/) | the print table: the settings and the mass of each part |
 | [`BOM.md`](BOM.md), [`BOM reference images`](BOM%20reference%20images/) | the bill of materials (servos, screws, electronics, the J2 spring) and a picture of each part |
 | [`Assembly manual`](Assembly%20manual/) | assembly, step by step: which servo goes where, wiring |

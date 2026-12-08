@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Assembly drawings.** Step 1b shows the four printed ESP32-POE2 spacers. Step 2a shows the Shoulder open,
+  and step 2b shows the lid going on after the J2 servo and horn.
 - **Assembly order.** Fit each horn to its loose servo with its supplied centre screw before installing the servo.
   The ESP32-POE2 and Base go into the case immediately after the J1 servo. The assembly drawings and BOM identify
   the supplied mounting screws and the four supplied M2 screws per horn.

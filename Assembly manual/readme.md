@@ -17,6 +17,8 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
   the Wrist as they are now, and the Shoulder, its lid and the Upper arm as they were before the redesign. Until new
   bundles follow, print the Electronics case and its lid, the Base, the Shoulder and its lid, the Upper arm, the
   Gripper handle and the Gripper trigger from the STEP files.
+- **Print four ESP32-POE2 mounting spacers.** The assembly CAD shows about 2.2 mm of space between the board and
+  the Electronics case at the mounting holes.
 - **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. It is easiest to
   set them before they go into the arm: follow [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids),
   one servo at a time, then put a label with its joint on each servo.
@@ -80,11 +82,11 @@ Electronics case using its four supplied mounting screws. Route the servo cable 
 
 ![Step 1a. J1 servo with the horn fitted in the Electronics case](images/01_base.png)
 
-**1b.** Turn the Electronics case over to reach its underside. Fix the ESP32-POE2 under it with 4 × M3 × 8.
-Fit it with the parts facing down in the finished arm and the Ethernet jack towards the rear. The screws go through
-the board's four mounting holes and cut their threads in the Electronics case.
+**1b.** Turn the Electronics case over to reach its underside. Put one printed spacer between the ESP32-POE2 and
+the case at each mounting hole. Fit the board with its components facing down in the finished arm and its Ethernet
+jack towards the rear. Use 4 × M3 × 8. Each screw goes through the board and spacer and cuts its thread in the case.
 
-![Step 1b. Mount the ESP32-POE2 under the Electronics case](images/01b_esp32.png)
+![Step 1b. Put four printed spacers between the ESP32-POE2 and the Electronics case](images/01b_esp32.png)
 
 With power disconnected, wire EXT1 to the TTLinker and servo supply switch while the underside is accessible.
 Connect the J1 lead to the servo bus. See [Wiring](#wiring).
@@ -97,15 +99,15 @@ Electronics lid off until the servo chain is connected and the cable routing has
 
 ### 2. Shoulder
 
-**2a.** Fix the Shoulder to J1's horn with the four M2 screws supplied with the J1 servo.
+**2a.** Leave the Shoulder lid off. Fix the Shoulder to J1's horn with the four M2 screws supplied with the J1 servo.
 
-![Step 2a](images/02a_shoulder.png)
+![Step 2a. Attach the open Shoulder to J1's horn](images/02a_shoulder.png)
 
-**2b.** Attach the J2 horn to the loose J2 servo (ID 1) with its supplied centre screw. Fit the servo and horn into
-the Shoulder. Secure the servo body with its four supplied mounting screws. Screw in the M3 × 8 stop screw.
-Close the Shoulder with its lid and 2 × M3 × 8.
+**2b.** First attach the J2 horn to the loose J2 servo (ID 1) with its supplied centre screw. Then place the servo
+with the horn fitted into the Shoulder. Use its four supplied mounting screws to secure the servo body. Screw in
+the M3 × 8 stop screw. Fit the Shoulder lid last with 2 × M3 × 8.
 
-![Step 2b](images/02b_j2_servo.png)
+![Step 2b. Fit the J2 servo with its horn attached, then fit the Shoulder lid](images/02b_j2_servo.png)
 
 ### 3. Upper arm onto J2's horn
 

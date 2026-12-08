@@ -4,8 +4,8 @@ Every link mesh of the arm's model (the simulators' MJCF, CAD link names) is spl
 printed parts, servos (one piece per servo, with its 4 mounting screws), horns and M3 screws (the joint stops). The
 base (redrawn 2026-11-29) is four pieces, named as in `STEP files/`: the Electronics case that holds J1's servo, the
 Base under it that the arm stands on, the U-shaped Electronics lid on top, and the ESP32-POE2 under the case, its parts
-facing down, drawn in its own colours. The model has no screws for the board, the Base or the lid: this tool draws
-their M3 x 8 at the holes in the CAD. The pictures show
+facing down, drawn in its own colours. The tool draws the M3 x 8 screws and board spacers at the holes in the CAD.
+The pictures show
 the arm in its standby pose, built up step by step:
 - **Fitted parts:** light grey.
 - **New parts:** in colour.
@@ -149,7 +149,7 @@ def m3_screw(x, y, z, into, length=0.008):
 
 
 def base_pieces(board):
-    """the ESP32-POE2 in three colours, and the M3 x 8 of the board, the Base and the Electronics lid"""
+    """The ESP32-POE2, its spacers and the M3 x 8 fasteners for the base assembly."""
     pcb = max(board, key=lambda s: s.extents.max())
     others = [s for s in board if s is not pcb]
     jack = min(others, key=lambda s: s.bounds[0][0])            # the Ethernet jack sticks out at the back (-x)
@@ -160,6 +160,12 @@ def base_pieces(board):
     for group, (holes, z, into) in BASE_SCREWS.items():
         for k, (x, y) in enumerate(holes):
             pieces[f"m3_{group}_{k}"] = dict(mesh=m3_screw(x, y, z, into), cls="screw")
+    # Show each spacer spanning the CAD gap from the PCB to the underside of the case at z = 0.
+    gap = -pcb.bounds[1, 2]
+    for k, (x, y) in enumerate(BASE_SCREWS["board"][0]):
+        spacer = trimesh.creation.annulus(r_min=0.0016, r_max=0.003, height=gap)
+        spacer.apply_translation([x / 1000, y / 1000, -gap / 2])
+        pieces[f"board_spacer_{k}"] = dict(mesh=spacer, cls="printed")
     return pieces
 
 
@@ -331,6 +337,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     meshes, axes = world_meshes()
     P = build_pieces(meshes, axes)
+    # The Shoulder and the cover are separate solids in the CAD link mesh. The larger one carries J2.
+    shoulder = P["link1_printed"]
+    body, shoulder_lid = sorted(shoulder["mesh"].split(only_watertight=False), key=lambda shell: -shell.area)
+    shoulder["mesh"] = body
+    P["shoulder_lid"] = dict(mesh=shoulder_lid, cls="printed")
     for k, p in P.items():
         e = np.sort(p["mesh"].extents * 1000)[::-1]
         print(f"  {k:28s} {p['cls']:11s} {e[0]:6.1f} x {e[1]:5.1f} x {e[2]:5.1f} mm")
@@ -370,6 +381,8 @@ def main():
     hJ = lambda jk: f"horn_{J[jk]}"
     plate = ["base_link_printed", *servo_set("J1"), hJ("J1")]
     board = ["esp_pcb", "esp_jack", "esp_parts"]
+    spacers = [n for n in P if n.startswith("board_spacer_")]
+    board_mount = [*board, *spacers, *screws("board")]
     bottom = ["base_bottom", *screws("bottom")]
     lid = ["base_lid", *screws("lid")]
     m2 = "4 × supplied M2"
@@ -378,24 +391,29 @@ def main():
                  ("base_link_printed", "Electronics case", (260, 150))], az=130, el=-26, margin=1.48)
     # Mount and wire the board while the underside of the case is accessible.
     # Screw order: back left, front left, back right, front right (BASE_SCREWS).
-    step("01b_esp32", "1b", "ESP32-POE2 under the Electronics case", [*board, *screws("board")],
-         move=board, along=DOWN, dist=0.035, at="esp_pcb",
-         more=[(screws("board"), DOWN, 0.065, screws("board")[3])],
-         only=[*plate, *board, *screws("board")], floor=False, focus=[*plate, *board, *screws("board")],
-         labels=[("esp_pcb", "ESP32-POE2, parts facing down", (250, 40)), ("esp_jack", "Ethernet jack at the back", (-250, -170)),
-                 (screws("board")[3], "4 × M3 × 8", (130, 110)), ("base_link_printed", "Electronics case, seen from below", (250, -150))],
-         az=55, el=22, margin=1.3)
+    step("01b_esp32", "1b", "ESP32-POE2 under the Electronics case", board_mount,
+         move=board, along=DOWN, dist=0.080, at="esp_pcb",
+         more=[(spacers, DOWN, 0.040, spacers[3]), (screws("board"), DOWN, 0.115, screws("board")[3])],
+         only=[*plate, *board_mount], floor=False, focus=[*plate, *board_mount],
+         labels=[("esp_pcb", "ESP32-POE2, parts facing down", (180, 90)), ("esp_jack", "Ethernet jack at the back", (-180, -40)),
+                 (spacers[3], "4 printed spacers", (170, -10)),
+                 (screws("board")[3], "4 × M3 × 8", (160, 70)), ("base_link_printed", "Electronics case, seen from below", (220, -100))],
+         az=55, el=16, margin=1.28)
     step("01c_housing", "1c", "Base under the Electronics case", bottom, move=["base_bottom"], along=DOWN, dist=0.045,
-         more=[(screws("bottom"), UP, 0.035, screws("bottom")[2])], only=[*plate, *board, *screws("board"), *bottom],
+         more=[(screws("bottom"), UP, 0.035, screws("bottom")[2])], only=[*plate, *board_mount, *bottom],
          focus=[*plate, *bottom],
          labels=[("base_bottom", "Base", (250, 120)), (screws("bottom")[2], "4 × M3 × 8", (-200, 110))],
          az=130, el=-26, margin=1.3)
     step("02a_shoulder", "2a", "Shoulder onto J1's horn", ["link1_printed"], move=["link1_printed"], along=away("J1"), dist=0.055,
-         labels=[("link1_printed", "Shoulder", (230, -70)), (hJ("J1"), m2, (-260, 40))], at=hJ("J1"), az=130, el=-22)
-    step("02b_j2_servo", "2b", "J2 servo and stop screw into the Shoulder", [*servo_set("J2"), hJ("J2"), *stops("link1")],
-         ghost=["link1_printed"],
-         labels=[(f"servo_{J['J2']}", "J2 servo, ID 1", (230, -170)), (hJ("J2"), "Horn secured first", (-250, 110)),
-                 *[(n, "M3 × 8 stop screw", (-250, -150)) for n in stops("link1")]], az=130, el=-20)
+         labels=[("link1_printed", "Shoulder with lid off", (230, -70)), (hJ("J1"), m2, (-260, 40))], at=hJ("J1"), az=130, el=-22)
+    lid_lift = 0.035
+    lid_top = box_centre("shoulder_lid")
+    lid_top[2] = P["shoulder_lid"]["mesh"].bounds[1, 2] + lid_lift
+    step("02b_j2_servo", "2b", "J2 servo and Shoulder lid", [*servo_set("J2"), hJ("J2"), *stops("link1"), "shoulder_lid"],
+         move=["shoulder_lid"], along=UP, dist=lid_lift, at="shoulder_lid", ghost=["link1_printed"],
+         labels=[(f"servo_{J['J2']}", "J2 servo, ID 1", (250, 80)), (hJ("J2"), "Horn secured first", (-215, 150)),
+                 (lid_top, "Fit the lid last", (230, -20)),
+                 *[(n, "M3 × 8 stop screw", (-180, -70)) for n in stops("link1")]], az=130, el=-20, margin=1.5)
     step("03_upper_arm", "3", "Upper arm onto J2's horn", ["link2_printed"], move=["link2_printed"], along=away("J2"), dist=0.055,
          labels=[("link2_printed", "Upper arm", (-260, -160)), (hJ("J2"), m2, (230, 110))], at=hJ("J2"), az=130, el=-14, margin=1.35)
     elbow = ["link3_printed", *servo_set("J3"), *servo_set("J4"), hJ("J3"), hJ("J4"), *stops("link3")]
@@ -429,7 +447,7 @@ def main():
          along=away("J7"), dist=0.045, labels=[("gripper_trigger_printed", "Gripper trigger", (230, 120)), (hJ("J7"), m2, (-260, -130))],
          at=hJ("J7"), az=130, el=-20)
     step("09_base_lid", "9", "Electronics lid", lid, move=["base_lid"], along=UP, dist=0.03,
-         more=[(screws("lid"), UP, 0.06, screws("lid")[0])], only=[*plate, *board, *screws("board"), *bottom, *lid],
+         more=[(screws("lid"), UP, 0.06, screws("lid")[0])], only=[*plate, *board_mount, *bottom, *lid],
          focus=[*plate, *bottom, *lid],
          labels=[("base_lid", "Electronics lid", (-280, 70)), (screws("lid")[0], "4 × M3 × 8", (220, -120))],
          az=120, el=-30, margin=1.2)

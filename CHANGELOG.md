@@ -23,8 +23,8 @@
   is what the arm stands on, and the Electronics lid closes the case (`Base_lid.STEP` is gone; `Elbow_llid.STEP` is
   now `Elbow_lid.STEP`). The Shoulder lid has a small change inside that the models do not have; it moves only with
   J1, whose axis is vertical, so the gravity model does not change. The print table holds for the new parts (it still
-  calls the Electronics case and its lid Base and Base lid); the 3MF bundles are still the old ones: the assembly
-  manual says which parts to print from the STEP files.
+  calls the Electronics case and its lid Base and Base lid). The two 3MF bundles, which held older parts, are removed:
+  print from the STEP files.
 - **Assembly manual and BOM for the new base.** Step 1b fixes the ESP32-POE2 under the Electronics case with
   4 × M3 × 8, its parts facing down. Step 1c adds the Base under it (4 × M3 × 8 through the case's floor). Step 9 closes
   the Electronics lid with 4 × M3 × 8. Every picture is rendered again from the new model;

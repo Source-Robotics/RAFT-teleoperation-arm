@@ -76,7 +76,7 @@
 
 | I want to | Go to |
 |---|---|
-| **Build my own** | [BOM](BOM.md) · [print files](3D%20print%20files/) · [STEP files](STEP%20files/) · [assembly manual](Assembly%20manual/readme.md) |
+| **Build my own** | [BOM](BOM.md) · [STEP files](STEP%20files/) · [print table](3D%20print%20files/RAFT%20Teleop%20Arm%20Print%20Table%20-%20Sheet1.pdf) · [assembly manual](Assembly%20manual/readme.md) |
 | **Wire it and make it move** | [bring-up guide](firmware/docs/bringup.md) (wiring, servo IDs, flashing, first torque) · [J2 spring](firmware/docs/spring_mount.md) · [calibration](firmware/docs/calibration.md) |
 | **Use the web GUI** | [web GUI guide](firmware/docs/web_ui.md) · [try it on a PC first](firmware/docs/web_ui.md#trying-it-without-the-arm), against a simulated arm |
 | **Teleoperate PAR6** | [PAR6 link test](firmware/docs/rcb_link_test.md) · [protocol](firmware/docs/teleop_protocol.md) (TCP 5000, web socket, the leader frame stream) |
@@ -96,7 +96,8 @@
 
 | Folder | What is in it |
 |---|---|
-| [`STEP files`](STEP%20files/), [`3D print files`](3D%20print%20files/) | the parts, as STEP and as ready-to-print bundles with the print table |
+| [`STEP files`](STEP%20files/) | the 12 printed parts |
+| [`3D print files`](3D%20print%20files/) | the print table: the settings and the mass of each part |
 | [`BOM.md`](BOM.md), [`BOM reference images`](BOM%20reference%20images/) | the bill of materials (servos, screws, electronics, the J2 spring) and a picture of each part |
 | [`Assembly manual`](Assembly%20manual/) | assembly, step by step: which servo goes where, wiring |
 | [`firmware`](firmware/) | the ESP32 firmware (PlatformIO, C++), the web GUI, host tests and simulators, the documentation in `firmware/docs` |

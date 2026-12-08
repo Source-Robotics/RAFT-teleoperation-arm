@@ -12,11 +12,8 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
   lid, Lower arm, Wrist, Gripper handle, Gripper trigger. The firmware's gravity model expects the masses in that
   table, and they hold for the parts of 2026-12-02. The table still calls the Electronics case "Base" and its lid
   "Base lid"; the Base under the case is not in it: print it with the same settings (it does not move, so its mass
-  does not matter). The [STEP files](../STEP%20files) are up to date (2026-12-02); the two 3MF bundles in
-  [`3D print files`](../3D%20print%20files) are older and hold seven parts: the Elbow and its lid, the Lower arm and
-  the Wrist as they are now, and the Shoulder, its lid and the Upper arm as they were before the redesign. Until new
-  bundles follow, print the Electronics case and its lid, the Base, the Shoulder and its lid, the Upper arm, the
-  Gripper handle and the Gripper trigger from the STEP files.
+  does not matter). Print from the [STEP files](../STEP%20files): PrusaSlicer, Bambu Studio and OrcaSlicer open them
+  directly.
 - **Print four ESP32-POE2 mounting spacers.** The assembly CAD shows about 2.2 mm of space between the board and
   the Electronics case at the mounting holes.
 - **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. It is easiest to

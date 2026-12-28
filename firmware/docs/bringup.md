@@ -358,10 +358,11 @@ placeholders (open 0 deg, closed 60 deg) are converted to the new ones (open -40
 load.
 
 The joint ranges are not measured per arm: they belong to the design, like the stops. Until they are final, the
-firmware uses the CAD estimates (J2 -105..130, J3 -75..150 deg), -90..0 deg for the trigger and +-180 deg
-placeholders for J1, J4, J5 and J6. The trigger opens toward negative angles, and 0 is just short of its stop at the
-handle's face (0.4 deg). The ranges clamp move targets and place the haptic barriers; moves, the sliders and replays
-stay inside them.
+firmware uses -97..134 deg for J1, the CAD estimates (J2 -105..130, J3 -75..150 deg), -90..0 deg for the trigger and
++-180 deg placeholders for J4, J5 and J6. J1 stops on both sides at the head of its stop screw (at -97.49 deg and at
+about +136.5 deg in the CAD), and its range ends just inside both. The trigger opens toward negative angles, and 0 is
+just short of its stop at the handle's face (0.4 deg). The ranges clamp move targets and place the haptic barriers;
+moves, the sliders and replays stay inside them.
 
 ## 9. First torque, at half gravity
 

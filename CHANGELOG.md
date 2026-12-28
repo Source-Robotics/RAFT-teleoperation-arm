@@ -58,6 +58,11 @@
   25 reads in a row now counts as gone: the tick neither waits for nor retries it, and every 100 ms it waits for all
   seven again to see a servo come back. The Arduino network events run on core 0 (`-DARDUINO_EVENT_RUNNING_CORE=0`),
   and the control task pauses 1 ms if it has not slept for 25 ticks. Tested in the simulators, not yet on the arm.
+- **J1's range is -97..134 deg** (was +-180): Move, its slider and replays could drive it into its stop screw at full
+  current. J1 stops at both sides of that screw's head, at -97.49 deg and at about +136.5 deg in the CAD. The same range
+  places J1's haptic barriers in teleoperation, and PAR6's J1 outside it is reported before anything moves. J1 is still
+  zeroed at its stop. Saved settings need no change; a range measured with `calib_range` stays. Tested in the
+  simulators, not yet on an arm.
 - **The trigger's move range is -90..0 deg** (was -90..+90): Move, its slider and replays could drive it into the
   handle's face at full current. Settings saved with the old trigger placeholders (open 0, closed 60 deg) load with
   the new ones (open -40, closed 0).

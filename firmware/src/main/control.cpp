@@ -58,7 +58,7 @@ ControlConfig defaultControlConfig()
         j.tauMaxNm = tauMax[i];
         j.slewNmPerS = 20.0f;              // 0.08 Nm per 4 ms tick: full compensation within ~4 ticks
         j.dampingNmsPerRad = 0.0f;
-        j.qMinRad = -kPi;                  // placeholders until the real ranges are measured (calib_range)
+        j.qMinRad = -kPi;                  // placeholders (J4-J6) until the real ranges are measured (calib_range)
         j.qMaxRad = kPi;
         j.moveK = moveK[i];
         j.moveD = moveD[i];
@@ -70,6 +70,10 @@ ControlConfig defaultControlConfig()
         j.extTauMaxNm = bilMax[i];
         j.assistTauMaxNm = assist[i];
     }
+    // J1 stops on both sides at the head of its stop screw: at -97.49 deg (kStopDeg, arm_design.h) and at about +136.5 deg
+    // in the CAD (docs/stops). Its range ends just inside both, so a move cannot drive it into the screw.
+    c.joint[0].qMinRad = -97.0f * kPi / 180.0f;
+    c.joint[0].qMaxRad = 134.0f * kPi / 180.0f;
     // J2/J3 from part-to-part collisions of the CAD meshes (tools/gen_model.py JOINT_LIMITS), until measured
     c.joint[1].qMinRad = -105.0f * kPi / 180.0f;
     c.joint[1].qMaxRad = 130.0f * kPi / 180.0f;

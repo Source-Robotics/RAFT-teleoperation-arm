@@ -557,6 +557,20 @@ static void testTeleop()
     }
     {
         Rig r;
+        const double f[6] = {-120, 0, 0, 0, 0, 0};         // PAR6's J1 where RAFT's stop screw keeps the leader out
+        r.setFollowerDeg(f);
+        r.cmd("{\"cmd\": \"teleop_start\", \"host\": \"par6.local\"}");
+        r.run(2.0);
+        std::string s = r.cmd("{\"cmd\": \"status\"}");
+        check(r.stage() == TeleopSession::Stage::WaitPaired && std::fabs(deg(r.qL[0])) < 0.1 && s.find("J1: PAR6 is at -120.0 deg, RAFT reaches -97..134 deg") != std::string::npos,
+              "PAR6's J1 behind RAFT's stop: reported, the leader does not drive into the stop screw");
+        r.cmd("{\"cmd\": \"teleop_offset\", \"on\": true}");
+        check(r.runUntil(TeleopSession::Stage::Coupled, 12.0) && std::fabs(deg(r.qL[0]) + 94.0) < 1.0 && std::fabs(deg(r.app.session().followerTarget()[0]) + 120.0) < 1.0,
+              "with an offset allowed the leader stops at -94 deg (3 deg inside its range) and drives PAR6's J1 at -120");
+        r.cmd("{\"cmd\": \"teleop_stop\"}");
+    }
+    {
+        Rig r;
         const double f[6] = {0, 0, 0, 0, 0, 200};          // PAR6's J6 at +200 deg (its range is +-229)
         r.setFollowerDeg(f);
         r.qL[5] = rad(-150.0);
@@ -750,6 +764,89 @@ static void testReviewFixes()
     n = serializeConfig(old, buf, sizeof(buf));
     check(deserializeConfig(buf, n, back) && back.teleop.triggerOpenRad == -0.5f && back.teleop.triggerClosedRad == 0.1f,
           "a travel set by hand stays");
+}
+
+// J1's range ends just inside its stop screw on both sides: -97..134 deg (it was +-180). An arm lying against the stop
+// (-97.49 deg) is half a degree outside it, and must still be calibrated there, held and moved away.
+static void testJ1Range()
+{
+    std::printf("=== J1's range (-97..134 deg) ===\n");
+    RamStorage st; simrcb::NetConfig net; simrcb::FakeRcb rcb(net);
+    App app(st, rcb);
+    app.begin(0.0, true);
+    const double kTick = 360.0 / 4096.0;
+    auto rawAt = [&](double qDeg) { return (int16_t)(2048 + kJointDir[0] * (int)std::lround(qDeg / kTick)); };
+    RawServoState raw = {};
+    for (int i = 0; i < kNumJoints; ++i) { raw.ok[i] = true; raw.pos[i] = 2048; raw.tempC[i] = 30; }
+    raw.pos[0] = rawAt(kStopDeg[0]);             // limp, J1 against its stop screw
+    int16_t out[kNumJoints]; bool on, need;
+    char rep[4096], why[120];
+    double t = 0;
+    // ideal position servos: every joint in position mode is where its goal says
+    auto tick = [&](int n) {
+        for (int k = 0; k < n; ++k) {
+            t += 0.005;
+            app.controlTick(raw, t, out, on, need);
+            const App::ServoGoals& g = app.servoGoals();
+            for (int i = 0; i < kNumJoints; ++i) if (g.mask & (1 << i)) raw.pos[i] = g.raw[i];
+        }
+    };
+    auto cmd = [&](const char* c) { app.handleCommand(c, rep, sizeof(rep), t, nullptr); return std::strstr(rep, "\"ok\": true") != nullptr; };
+    auto j1 = [&] { return deg(app.lastInput().q[0]); };
+    auto moveJ1 = [&](double target) {
+        char c[96]; std::snprintf(c, sizeof(c), "{\"cmd\": \"move\", \"q_deg\": [%.1f, 0, 0, 0, 0, 0, 0], \"speed_deg\": 120}", target);
+        const bool ok = cmd(c);
+        tick(1000);
+        return ok && app.mode() == Mode::Move;   // not handed back to Gravity: the arm followed all the way
+    };
+
+    const JointControl d = defaultControlConfig().joint[0];
+    check(std::fabs(deg(d.qMinRad) + 97.0) < 1e-3 && std::fabs(deg(d.qMaxRad) - 134.0) < 1e-3 && deg(d.qMinRad) > kStopDeg[0],
+          "the default range is -97..134 deg, its lower end just inside the stop (-97.49)");
+
+    tick(2);
+    cmd("{\"cmd\": \"calib_zero\"}"); tick(120);   // the other joints stand at 0
+    const bool started = cmd("{\"cmd\": \"calib_stop\", \"joint\": 1}");
+    tick(80);
+    check(started && std::abs(app.config().joint[0].zeroTicks - 2048) <= 1 && std::fabs(j1() - kStopDeg[0]) < 0.1,
+          "J1 is calibrated at its stop, outside the range, and reads -97.49 deg there");
+    cmd("{\"cmd\": \"status\"}");
+    check(std::strstr(rep, "\"range_deg\": [[-97.0, 134.0], [-105.0, 130.0]") != nullptr, "status lists the range");
+
+    cmd("{\"cmd\": \"teleop_settings\", \"barriers_always\": true}"); tick(20);
+    check(!on && out[0] == 0 && app.lastOutput().tauAssist[0] == 0.0f, "limp at the stop: no torque, also with the barriers always on");
+    cmd("{\"cmd\": \"mode\", \"mode\": \"gravity\"}"); tick(20);
+    const float push = app.lastOutput().tauAssist[0];
+    std::snprintf(why, sizeof(why), "Gravity at the stop: that barrier pushes J1 back into the range (%.2f Nm)", push);
+    check(app.mode() == Mode::Gravity && push > 0.0f && push <= d.assistTauMaxNm, why);
+    cmd("{\"cmd\": \"teleop_settings\", \"barriers_always\": false}");
+
+    const int atStop = raw.pos[0];
+    cmd("{\"cmd\": \"mode\", \"mode\": \"move\"}"); tick(100);
+    check(app.mode() == Mode::Move && std::abs(raw.pos[0] - atStop) <= 1, "Hold at the stop holds it where it lies");
+    bool ok = moveJ1(-180.0);
+    std::snprintf(why, sizeof(why), "from the stop, a move to -180 deg ends at -97 (%.1f)", j1());
+    check(ok && std::fabs(j1() + 97.0) < 0.1, why);
+    ok = moveJ1(180.0);
+    std::snprintf(why, sizeof(why), "a move to +180 deg ends at 134 (%.1f)", j1());
+    check(ok && std::fabs(j1() - 134.0) < 0.1, why);
+
+    cmd("{\"cmd\": \"mode\", \"mode\": \"limp\"}");
+    for (int k = 1; k <= 100; ++k) { raw.pos[0] = rawAt(134.0 + (kStopDeg[0] - 134.0) * k / 100.0); tick(1); }   // turned back by hand
+    check(std::fabs(j1() - kStopDeg[0]) < 0.1 && moveJ1(0.0) && std::fabs(j1()) < 0.1, "lying at the stop again, it moves away to 0");
+
+    // settings saved by older firmware hold J1's +-180, but only a measured range is used
+    PersistentConfig p; defaultPersistentConfig(p);
+    p.joint[0].qMinRad = (float)-kPiD; p.joint[0].qMaxRad = (float)kPiD;
+    uint8_t buf[512]; const size_t n = serializeConfig(p, buf, sizeof(buf));
+    PersistentConfig back;
+    ControlConfig a = defaultControlConfig(), b = defaultControlConfig();
+    ok = deserializeConfig(buf, n, back);
+    applyConfig(back, a);
+    back.joint[0].flags |= CAL_RANGE; back.joint[0].qMinRad = (float)rad(-90.0); back.joint[0].qMaxRad = (float)rad(100.0);
+    applyConfig(back, b);
+    check(ok && a.joint[0].qMinRad == d.qMinRad && a.joint[0].qMaxRad == d.qMaxRad, "settings saved with J1 at +-180 deg load with the new range");
+    check(std::fabs(deg(b.joint[0].qMinRad) + 88.0) < 0.01 && std::fabs(deg(b.joint[0].qMaxRad) - 98.0) < 0.01, "a range measured with calib_range stays");
 }
 
 // Hold in the servos' own position mode: which joints get goals, and the goal values.
@@ -1046,6 +1143,7 @@ int main()
     testStopCalibration();
     testServoTest();
     testReviewFixes();
+    testJ1Range();
     testHoldPosition();
     testLoopStats();
     testRangeAndReplay();

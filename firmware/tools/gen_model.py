@@ -483,7 +483,8 @@ SPRING_A, SPRING_B = 0.013, 0.020          # anchor height above J2, eyelet dist
 SPRING_Z = -0.033                           # cable plane along the J2 axis (DH frame 1 z), 4.8 mm outside the bar's outer face
 # Joint ranges of the simulators' model: the firmware's design ranges (control.cpp, the MOVE clamps until calib_range
 # measures an arm's own), except J3's lower end, which is the measured -80.33 deg (the forearm lying limp on the upper
-# arm, 2026-11-06), so the rest pose (J3 -80, reached by an unclamped move) lies inside it. The trigger keeps +-90 deg:
+# arm, 2026-11-06), so the rest pose (J3 -80, reached by an unclamped move) lies inside it, and J1, which keeps +-180 deg
+# here (firmware: -97..134, inside its stop screw). The trigger keeps +-90 deg:
 # the bilateral simulator squeezes it positive. The published models carry the physical ranges (PUB_LIMITS, section 10).
 JOINT_LIMITS = [(-pi, pi), (np.deg2rad(-105), np.deg2rad(130)), (np.deg2rad(-80.33), np.deg2rad(150)),
                 (-pi, pi), (-pi, pi), (-pi, pi), (-pi / 2, pi / 2)]
@@ -529,7 +530,7 @@ def write_mjcf(robot_path, scene_path, meshdir="meshes"):
             '       Body i frame = DH frame i-1, joint i turns about its z; qpos = 0 is the CAD / PAR6 standby pose.',
             '       PAR6/RCB DH angles: theta = q + [0, -pi/2, pi, 0, 0, pi]. Actuators take output torque in Nm.',
                 f'       Servo armature {SERVO_ARMATURE}, frictionloss {SERVO_FRICTION}, damping {SERVO_DAMPING} are ESTIMATES, not measured.',
-            '       Joint ranges are the firmware\'s design ranges (control.cpp); the measured ones are in raft_reference.json. -->']
+            '       Joint ranges are the firmware\'s design ranges (control.cpp; J1 is wider here); the measured ones are in raft_reference.json. -->']
     geom_default = ['      <geom type="mesh" contype="0" conaffinity="0" group="2"/>']
     X = ['<mujoco model="RAFT">'] + head + [
          f'  <compiler angle="radian" meshdir="{meshdir}" autolimits="true" inertiafromgeom="false"/>',

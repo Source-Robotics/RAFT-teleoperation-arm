@@ -8,9 +8,12 @@ servo IDs (step 3) and the first firmware (step 4). Do steps 1 to 6 on the table
 Then build the arm ([assembly manual](../../Assembly%20manual/readme.md)), mount the J2 spring (step 13, points 1
 and 2) and go on with step 7.
 
-Steps 1 to 12 and 14 have run on the first arm, except feeding a servo from EXT1 pin 5 in step 3 (see 2.2), and the J2
-spring of step 13 is fitted on it and works. The PAR6 link (15) has been tested against the MuJoCo simulator, an
-emulated PAR6 and the RCB runtime's protocol only, not yet on a real PAR6.
+Steps 1 to 12 and 14 have run on the first arm, and the J2 spring of step 13 is fitted on it and works. Three things on
+the table are new and have not been tried on a RAFT yet: feeding a servo from EXT1 pin 5 (step 3, see 2.2), starting the
+board with the servo switch off and connecting the servos later (step 4), and the test of the seven loose servos over PoE
+(step 6). If one of them does not work for you, please tell us ([Reporting a problem](#reporting-a-problem)). The PAR6
+link (15) has been tested against the MuJoCo simulator, an emulated PAR6 and the RCB runtime's protocol only, not yet on
+a real PAR6.
 
 | Phase | What | Takes | Needs PAR6 |
 |---|---|---|---|
@@ -185,7 +188,8 @@ This step gives every servo its ID, on the table over USB, one servo at a time. 
 wiring: a servo that answers means both directions of the bus work. New servos come as ID 1, which is J2's ID.
 
 1. **Wire it for the table** (2.2): the switch's lead on EXT1 pin 5, the network cable unplugged, no servo plugged in
-   yet. After the checks in 2.5, plug in USB, turn the servo switch on and measure at a servo port of the TTLinker:
+   yet. Look that the socket on pin 5 touches no other pin: nothing protects the USB port of the PC against a short
+   there. After the checks in 2.5, plug in USB, turn the servo switch on and measure at a servo port of the TTLinker:
    about 5 V between V and G. No voltage means that the lead is not on pin 5. Turn the switch off again.
 2. **Flash the ID tool** (over USB). pio must run in `firmware/`, where `platformio.ini` is; the upload
    ends with SUCCESS:
@@ -310,8 +314,10 @@ Leave the servo position test on this page alone while the servos lie loose on t
 
 If all seven answer, turn the servo switch off, unplug the network cable and build the arm
 ([assembly manual](../../Assembly%20manual/readme.md)). Mount the J2 spring too (step 13, points 1 and 2). Then repeat
-the checks 2 and 3 of 2.5 on the finished wiring, switch the arm on as in step 14 and press **Read** once more: all seven
-must answer again.
+the checks 2 and 3 of 2.5 on the finished wiring. Before you plug the J1 servo's lead into the TTLinker, switch on once
+without servos and measure at its servo port again: 5.2 to 5.6 V. Pin 1, next to pin 3, carries 12 or 24 V on PoE, which
+is too much for the servos. Then plug the lead in with the power off, switch the arm on as in step 14 and press **Read**
+once more: all seven must answer again.
 
 ## 7. Move the limp arm by hand
 
@@ -337,7 +343,7 @@ Only the encoder zeros are per arm. On the **Calibrate** page, step 1 guides you
 1. **One joint at a time.** Turn the joint shown gently against its stop and keep it there. Press **Capture** and
    hold it still for a moment. The joint gets a ✓ and the guide moves on to the next one. J1 stops on both sides: use the
    stop it reaches turning clockwise seen from above (it reads -97.49 deg), because on the other side its zero is about
-   234 deg off.
+   234 deg off. For every joint the amber arm in the 3D view shows the right side.
 2. **Check standby.** Put the arm in the standby pose: upper arm vertical, forearm level and pointing forward, wrist
    straight, trigger flush against the handle's face. Every joint should read about 0 deg in the Joints panel, and
    the trigger goes negative as it opens.
@@ -391,7 +397,8 @@ read the servo settings (Servos page) and check the Mode column; if it stays, op
 
 ## 10. What the servos do when the ESP32 stops (two short checks)
 
-Hold the arm in the standby pose for both, with gravity on at 1.00.
+Hold the arm in the standby pose for both, with gravity on at 1.00. Both need the open case: do them before the Base and
+the Electronics lid close it for good, or skip them.
 
 1. **Reset.** Press the board's reset button (RST1 on the ESP32-POE2). The servos stay powered; the boot sends torque off before anything
    else, so the arm must go limp within about half a second (you feel it drop into your hand). If it keeps pushing
@@ -442,7 +449,7 @@ choose it in step 8 (point 3), and correct its strength after step 9 (points 4 a
 
 Once the arm is calibrated and saved, it needs no PC, only the network cable. To switch it on:
 1. **Before.** Servo switch off, USB **unplugged**, the switch's lead on +5VP (EXT1 pin 3; 2.2, budget in 2.6).
-2. **Hold the arm** near the standby pose. Every joint must be within half a turn of it when the arm powers up (step 8).
+2. **Hold the arm** near the standby pose, best with a second person. Every joint must be within half a turn of it when the arm powers up (step 8).
 3. **PoE.** Network cable into a PoE+ port (802.3at; the ESP32-POE2 needs class 4 for its 25 W).
 4. **Servo switch on,** within 10 s. The ESP32 boots, finds the servos and comes up limp. If the switch came later, the
    web UI shows a fault: press Clear fault. Use the web UI or TCP port 5000.
@@ -524,7 +531,7 @@ When you open an [issue](https://github.com/Source-Robotics/RAFT-teleoperation-a
 | `NOT ALL SERVOS ANSWER. Missing: J4_WristP (ID 3)` on the console, the fault "servo J4 not answering at boot" in the web UI | No servo power, a loose bus cable, or a wrong ID. Check the plugs, then the Servos page (step 6); a wrong ID is set again as in step 3. The firmware waits 10 s for the servos, then goes on with torque off and this fault: torque and teleoperation are refused, but the web UI with its Console and network updates work. A servo that answers later shows up within 100 ms (Health, missed reads); press Clear fault (`clear_fault`) when all seven answer. |
 | All seven missing at boot | In step 4, on USB: right, the servo switch is off there. On PoE: the servo switch is off or its lead is not on EXT1 pin 3, no common ground, or TX1 / RX0 swapped (2.3). Or the servo switch came on after the 10 s: clear the fault once they answer. |
 | The router shows no address for the arm | No DHCP lease, or no power: the arm needs a network with a DHCP server and a PoE+ port (802.3at). |
-| failed reads > 0 every second, all servos present, mostly the last one (J7) | Replies that come after the SyncRead's deadline (`kSync*Us` and `kLateUs` in `servo_bus.cpp`), or garbled ones. `bus_diag` (Health, Bus diagnosis) shows per servo whether its misses were silent or garbled. Press Trace 20 s, then Raw bytes, and include both outputs. |
+| failed reads > 0 every second, all servos present, mostly the last one (J7) | Replies that come after the SyncRead's deadline (`kSync*Us` and `kLateUs` in `servo_bus.cpp`), or garbled ones. `bus_diag` (Health, Bus diagnosis) shows per servo whether its misses were silent or garbled. Press Trace 20 s, wait until it has ended, press Raw bytes, and include the table and the raw bytes. |
 | overruns > 0 every second | Ticks come late: the Health page shows which part of the tick takes the time. |
 | A joint's angle jumps by about 180 deg when you turn it | Not calibrated yet. Step 8 fixes it. |
 | The 3D arm turns a joint the wrong way after step 8 | That servo is mounted the other way round than the design (`kJointDir` in `arm_design.h`): check it against the assembly manual. |

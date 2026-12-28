@@ -4,7 +4,7 @@
        Body i frame = DH frame i-1, joint i turns about its z; qpos = 0 is the CAD / PAR6 standby pose.
        PAR6/RCB DH angles: theta = q + [0, -pi/2, pi, 0, 0, pi]. Actuators take output torque in Nm.
        Servo armature 0.003, frictionloss 0.02, damping 0.01 are ESTIMATES, not measured.
-       Joint ranges are the firmware's design ranges (control.cpp); the measured ones are in raft_reference.json. -->
+       Joint ranges are the firmware's design ranges (control.cpp; J1 is wider here); the measured ones are in raft_reference.json. -->
   <compiler angle="radian" meshdir="meshes" autolimits="true" inertiafromgeom="false"/>
   <option timestep="0.001" integrator="implicitfast"/>
   <default>

@@ -60,7 +60,7 @@ The joints are named like PAR6's: `base_joint`, `shoulder_joint`, `elbow_joint`,
 one to one onto PAR6's. `tcp` is the tool point on the handle.
 
 The MuJoCo actuators (`<joint>_actuator`) take joint torque in Nm, as RAFT's servos run in current mode. The tendon
-`j2_spring` models the optional J2 counterbalance; its stiffness 0 means no spring is fitted.
+`j2_spring` models the J2 counterbalance; its stiffness 0 means no spring is fitted.
 
 ## 4. Check dimensions and frames
 

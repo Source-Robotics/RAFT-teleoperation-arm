@@ -194,8 +194,9 @@ calib_range_stop
 save
 ```
 
-The reply lists the measured ranges. Joints moved through less than 10 deg keep their defaults (J2 -105..130 and
-J3 -75..150 deg from the CAD, the trigger -90..0 deg, +-180 deg for J1, J4, J5 and J6). The ranges are stored 2 deg inside the ends; they clamp
+The reply lists the measured ranges. Joints moved through less than 10 deg keep their defaults (J1 -97..134 deg,
+just inside its stop screw on both sides, J2 -105..130 and J3 -75..150 deg from the CAD, the trigger -90..0 deg,
++-180 deg for J4, J5 and J6). The ranges are stored 2 deg inside the ends; they clamp
 move targets and place the haptic barriers (`docs/teleop_protocol.md`, `barriers_always`). It ends by itself after
 3 minutes.
 

@@ -73,12 +73,12 @@
     every 10 s), to tell a fragmented heap from a full one.
   - CI builds `main_poe2` too.
 - **Published joint ranges** (`firmware/tools/sim/model/raft_reference.json`, which robot_descriptions builds RAFT's
-  packages from): J1 runs from its stop, -97.49 deg, to +180. It has a single stop, so nothing stops it the other
-  way; half a turn is as far as the firmware reads a joint at power-up. The trigger runs from -90 deg (the
+  packages from): J1 runs from its stop, -97.49 deg, to +134. It stops on both sides at the head of its stop screw;
+  the other side is at about +136.5 deg in the CAD, and the range ends 0.5 mm before it. The trigger runs from -90 deg (the
   firmware's move range; nothing in the CAD stops it opening that far) to its stop, 0.4. They were -136.28..+136.28
   (a mirrored guess) and -39.63..0. The web UI's demo mode shows the same ranges. robot_descriptions takes them in
   its next release.
-- **J1's stop is at -97.49 deg** (was -136.28): the new base's stop block, from the CAD. Catch J1 at its stop again
+- **J1's stop is at -97.49 deg** (was -136.28): the stop screw on the new base, from the CAD. Catch J1 at its stop again
   after this update. The stop angles and their pictures: `firmware/docs/stops/`.
 - **The trigger's stop is the handle's face.** Squeeze it flush against the face to capture it; it reads 0.4 deg there
   (the CAD's contact) and opens toward negative angles, as in the model. It was 39.63 deg, measured from the trigger

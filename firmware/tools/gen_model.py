@@ -771,15 +771,16 @@ PUB_JOINTS = ["base_joint", "shoulder_joint", "elbow_joint", "wrist_1_joint", "w
 # J2-J6 measured on the first arm 2026-11-02, J1 and the trigger from the CAD 2026-12-01); the other end comes from a
 # CAD sweep (one joint turned, the others at 0, until its parts come within 0.5 mm of the parts it turns against). The
 # sweeps agree with the measured stops to 0.3-2.2 deg (J4: 4.6 deg early). J3's lower end was read on the arm lying
-# limp (2026-11-06). J1 has a single stop, on the Electronics case (firmware/docs/stops); nothing stops it the other
-# way, so its upper end is half a turn from standby, as far as the firmware reads a joint at power-up. Trigger: 0 =
-# flush against the handle in the CAD (turning positive goes into the handle), its stop 0.4 deg (the CAD's contact);
-# opening, nothing in the CAD stops it before -90 deg, where the firmware's moves stop (control.cpp).
+# limp (2026-11-06). J1 stops on both sides at the head of the M3 x 8 stop screw in the Electronics case
+# (firmware/docs/stops): the CAD's contact the other way is at about 136.5 deg. The base's mesh has no such screw, so
+# its socket head (5.5 mm wide, 3 mm high) was added for J1's sweep. Trigger: 0 = flush against the handle in the CAD
+# (turning positive goes into the handle), its stop 0.4 deg (the CAD's contact); opening, nothing in the CAD stops it
+# before -90 deg, where the firmware's moves stop (control.cpp).
 _STOP = [-97.49, -83.96, 92.81, -158.56, 119.72, 149.37, 0.4]
-PUB_LIMITS_DEG = [(_STOP[0], 180.0), (_STOP[1], 131.5), (-80.33, _STOP[2]), (_STOP[3], 153.5), (-126.0, _STOP[4]),
+PUB_LIMITS_DEG = [(_STOP[0], 134.0), (_STOP[1], 131.5), (-80.33, _STOP[2]), (_STOP[3], 153.5), (-126.0, _STOP[4]),
                   (-147.5, _STOP[5]), (-90.0, _STOP[6])]
 PUB_LIMITS = [(np.deg2rad(lo), np.deg2rad(hi)) for lo, hi in PUB_LIMITS_DEG]
-LIMIT_SOURCE = ["lower: the stop (CAD, the only J1 stop); upper: no stop, half a turn from standby (the firmware reads a joint within half a turn of zero at power-up)",
+LIMIT_SOURCE = ["lower: the stop (CAD), the head of the stop screw; upper: CAD sweep, the other side of the same screw",
                 "lower: measured stop (CAD sweep -83.0); upper: CAD sweep",
                 "lower: measured, the forearm lying limp on the upper arm (the CAD parts meet at about -77); upper: measured stop (CAD sweep 92.5)",
                 "lower: measured stop (CAD sweep -154.0); upper: CAD sweep",

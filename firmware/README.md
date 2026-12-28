@@ -16,13 +16,15 @@ mechanical stops and the first torque, one checked step at a time.
 | `pio run -e main_poe2 -t upload` | Build and flash over USB, for the ESP32-POE2 (its Ethernet clock is on GPIO0) |
 | `pio run -e main -t upload` | The same for the first arm's ESP32-PoE (Ethernet clock on GPIO17) |
 | `pio run -e main_poe2_ota -t upload` | Over the network, for the board on PoE (`main_ota` for an ESP32-PoE) (`upload_port` in `platformio.ini` is raft-leader.local; a named arm is raft-*name*.local, or give `--upload-port <the arm's address>`). The firmware switches torque off first, so park the arm. It waits up to 5 s for each piece of the update; if the update breaks off, the old firmware keeps running, the arm stays limp, and torque can be switched on again. |
-| `pio device monitor -b 115200` | Serial console (USB only) |
-| `pio run -e set_id -t upload` | The servo ID tool: scan the bus, renumber servos, bus timing, a current test |
-| `pio run -e test_ethernet_poe2 -t upload` | Ethernet check for the ESP32-POE2: prints its IP address, MAC and link speed on the serial console |
+| `pio device monitor -b 115200` | Serial console (USB only; over PoE the web UI's Console takes the same commands) |
+| `pio run -e set_id -t upload` | The servo ID tool, over USB: scan the bus, renumber servos ([bring-up step 3](docs/bringup.md#3-check-the-servo-ids)), bus timing, a current test |
+| `pio run -e test_ethernet_poe2 -t upload` | Ethernet check for the ESP32-POE2: prints its IP address, MAC and link speed on the serial console, so it needs USB and a network port without PoE |
 | `pio run -e test_ethernet -t upload` | The same for the first arm's ESP32-PoE |
 | `pio run -e test_uart -t upload` | Serial echo test: what you type on the console goes out on Serial1 (its default pins, 1 Mbit/s), and every byte sent or received is printed in hex |
 
-The ESP32-POE2 (like the ESP32-PoE) is not isolated: never connect USB while it runs on PoE.
+The ESP32-POE2 (like the ESP32-PoE) is not isolated: never connect USB while it runs on PoE. A new arm needs USB only on
+the table, for the servo IDs and the first firmware ([bring-up steps 3 and 4](docs/bringup.md#3-check-the-servo-ids));
+after that it runs on PoE and updates come over the network.
 
 Network updates on Windows: the arm answers the upload tool by connecting back to the PC, so the firewall must let
 PlatformIO's Python receive connections. If `main_poe2_ota` stops at "Sending invitation" / "No response from device",

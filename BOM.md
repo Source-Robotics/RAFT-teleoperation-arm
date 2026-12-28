@@ -36,17 +36,15 @@ The bench items the bring-up uses besides these are at the end.
 | Printed ESP32-POE2 mounting spacers | 4 | One per M3 mounting screw, between the board and the Electronics case. 3 mm high: [`Spacer.STEP`](STEP%20files/Spacer.STEP). | [Assembly step 1b](Assembly%20manual/readme.md#1-j1-servo-esp32-poe2-and-base) | |
 | 5264-type 3-pin connector, 2.5 mm pitch | 3 | The servos are chained with 3 breakout (splitter) boards from the servos' boxes; solder one connector on each as its missing one ([assembly manual, Wiring](Assembly%20manual/readme.md#wiring)) | | |
 | TTLinker mini | 1 | Feetech FE-TTLinker-Mini, the half-duplex bus adapter for the servos (74HC126, 5 V logic). Datasheet: [`datasheets/TTLINKER.pdf`](datasheets/TTLINKER.pdf) | [Link](https://s.click.aliexpress.com/e/_c4Ei0eDP) | [Link](BOM%20reference%20images/TTLinker_mini.jpg) |
-| Bench supply 5–7 V | 1 | For the bench on USB, where +5VP is off: setting servo IDs, flashing with the servos on. Any DC adapter of 1.5 A or more, 6 V is best; floating output (not earthed). A bench supply with a current limit works too. Never on TTLinker VIN together with +5VP |  | [Link](BOM%20reference%20images/bench_power_supply.jpg) |
-| Supply leads, switch | 1 | 0.5 mm² (20 AWG) or thicker; the switch in the + lead to TTLinker VIN (from +5VP, or the bench supply) is the hard stop |  | [Link](BOM%20reference%20images/toggle_switch.jpg) |
-| PoE+ switch or injector (802.3at) | 1 | Powers the ESP32-POE2 and, through it, the servos over the network cable. The ESP32-POE2 is a class 4 device: its 25 W need PoE+ (802.3af gives 12.95 W). At the bench, USB and a network port without PoE |  | [Link](BOM%20reference%20images/PoE_injector.jpg) |
+| Power leads, switch | 1 | 0.5 mm² (20 AWG) or thicker, with sockets for the header pins; the switch in the + lead from +5VP (EXT1 pin 3) to TTLinker VIN is the hard stop |  | [Link](BOM%20reference%20images/toggle_switch.jpg) |
+| PoE+ switch or injector (802.3at) | 1 | Powers the ESP32-POE2 and, through it, the servos over the network cable. The ESP32-POE2 is a class 4 device: its 25 W need PoE+ (802.3af gives 12.95 W). Olimex strongly recommends isolated PoE equipment |  | [Link](BOM%20reference%20images/PoE_injector.jpg) |
 
 ---
 
 ## J2 counterbalance
 
-Needed when the servos run from the ESP32-POE2's +5VP (PoE): holding the arm takes up to 1.93 A without the spring
-and 1.24 A with it, and +5VP gives 1.5 A ([bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)). Optional
-when the servos run from a separate supply.
+Needed: the servos run from the ESP32-POE2's +5VP (PoE), which gives 1.5 A. Holding the arm takes up to 1.93 A without
+the spring and 1.24 A with it ([bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)).
 
 | Type | Quantity | Description | Link | Reference Image |
 |------|----------|-------------|------|-----------------|
@@ -64,8 +62,8 @@ What the [bring-up guide](firmware/docs/bringup.md) uses besides the parts above
 | Type | Quantity | Description | Link | Reference Image |
 |------|----------|-------------|------|-----------------|
 | Jumper wires, female to female | 1 set | For the EXT1 header pins (bring-up 2.3) | | |
-| USB-C cable | 1 | Power and serial console for the ESP32-POE2 at the bench: flashing, the `set_id` tool, console commands | | |
-| Ethernet cable | 1 | To a router or switch with DHCP, on the same network as the PC; at the bench a port without PoE | | |
+| USB-C cable | 1 | With data lines. Only for the servo IDs (the `set_id` tool) and the first firmware, on the table: there it also powers the ESP32-POE2 and one servo at a time (bring-up 2.2). Never together with PoE | | |
+| Ethernet cable | 2 | One from your router to the PoE+ switch or injector, one from there to the arm. The router (DHCP) gives the arm its address; the PC is on the same network | | |
 | Multimeter | 1 | For the checks before the first power-up (bring-up 2.5) | | |
 | Resistors, 1 kOhm and 2 kOhm (optional) | 1 each | A divider that brings the TTLinker's RX0 line down to 3.3 V for GPIO33 (bring-up 2.1) | | |
 | 74AHCT125 buffer (optional) | 1 | Only if the servos do not answer 5 of 5 pings: it lifts GPIO32's 3.3 V signal to the TTLinker's 5 V (bring-up 2.1) | | |

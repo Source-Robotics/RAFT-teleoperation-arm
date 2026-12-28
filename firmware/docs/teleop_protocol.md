@@ -10,13 +10,13 @@ the arm working. Source: `src/main/app.cpp` (commands), `src/main/net.cpp` (netw
 |---|---|---|
 | Web UI | http://raft-leader.local/ (port 80), up to 4 connections | the control page, plus `GET /api/status`, `POST /api` and a WebSocket (`docs/web_ui.md`) |
 | Command channel | TCP port 5000 on `raft-leader.local` (or its DHCP address), up to 2 clients | one JSON command per line (at most 511 characters; a longer line is refused with an error), one JSON reply per line |
-| Serial console | USB, 115200 baud (PlatformIO monitor, Arduino serial monitor) | the same JSON lines (at most 299 characters; a longer line is refused with an error), or the shorthand below |
+| Serial console | USB, 115200 baud (PlatformIO monitor, Arduino serial monitor); never USB together with PoE | the same JSON lines (at most 299 characters; a longer line is refused with an error), or the shorthand below |
 | Leader stream | UDP from the ESP32 to the host and port set with `stream`, one frame per control tick (250 Hz) | 288-byte binary frame (version 2) |
 | Firmware update | ArduinoOTA on `raft-leader.local` | `pio run -e main_poe2_ota -t upload` (`upload_port` is raft-leader.local in `platformio.ini`; or add `--upload-port <address>`); `main_ota` for the first arm's ESP32-PoE |
 
 The ESP32 announces itself over mDNS as `raft-leader.local`, with the services `_http._tcp` on port 80 and
-`_raft._tcp` on port 5000. The serial console prints the address at boot ("Network up: ...") and in the 1 Hz
-status line.
+`_raft._tcp` on port 5000. If the name does not open, look up the address in the router. The serial console prints it too,
+at boot ("Network up: ...") and in the 1 Hz status line, but only on USB.
 
 To talk to port 5000 from Windows, use PuTTY with connection type "Raw", or `ncat raft-leader.local 5000` (ncat
 comes with Nmap). Type one command per line.
@@ -171,7 +171,7 @@ The PAR6 must allow the ESP32's address: see `RCB_ALLOWED_IPS` in `docs/rcb_link
 
 ## Serial shorthand
 
-On the USB console a line that does not start with `{` is read as `command [argument]`:
+On the USB console and in the web UI's Console, a line that does not start with `{` is read as `command [argument]`:
 
 | Typed | Sent to the App |
 |---|---|
@@ -190,7 +190,7 @@ On the USB console a line that does not start with `{` is read as `command [argu
 `teleop_start`, `stream` and `set_name` take their argument as text, so an IP address works. For the other commands
 a number goes to `joint` (`calib_stop`, `calib_torque`, `servo_info`) or to `value`.
 
-`quiet` switches the 1 Hz status line off and on. Commands with several arguments, such as `move` or a full
+`quiet` (USB console only) switches the 1 Hz status line off and on. Commands with several arguments, such as `move` or a full
 `spring`, need the JSON form. A line longer than 299 characters is refused with an error, not cut and run.
 
 ## Leader frame

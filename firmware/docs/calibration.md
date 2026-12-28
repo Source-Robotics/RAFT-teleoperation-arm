@@ -1,7 +1,7 @@
 # RAFT bench calibration
 
 What the firmware needs to know about the real arm before it may apply torque, and how to measure it on the
-bench. Everything runs on the ESP32. You type commands on the USB serial console (shorthand shown) or send the
+bench. Everything runs on the ESP32. You type commands in the web UI's Console (shorthand shown) or send the
 JSON form to TCP port 5000 (`docs/teleop_protocol.md`).
 
 The web UI's Calibrate page runs the same procedure in seven steps: its steps 1 to 5 are sections 1 to 5 here (1b is
@@ -29,7 +29,8 @@ friction and armature are estimates until the bench measures them.
 - **Servos.** All 7 answer. A servo missing at boot does not stop the boot: the arm comes up with torque off and the
   fault "servo J4 not answering at boot" (naming every missing one). Press Clear fault (`clear_fault`) once all
   seven answer.
-- **Model.** The boot log says `Model self-test: PASS`.
+- **Model.** The boot log says `Model self-test: PASS` (bring-up step 4). Over PoE there is no boot log: the web UI shows
+  MODEL FAILED in its header if the test failed.
 - **Spring.** It can stay mounted. Steps 1 and 2 need no torque. The J2 sweep in step 6 runs with the upper arm near vertical, where the spring gives almost nothing, and the firmware subtracts that little from its model.
 - **Second pair of hands.** Steps 5 to 7 apply torque. Keep a hand near the arm.
 
@@ -56,7 +57,8 @@ trigger servo goes into the other handle, so catch the trigger at its stop again
 Every joint has a mechanical stop at a known angle, `kStopDeg` in `src/main/arm_design.h` (CAD convention, 0 in
 the standby pose; the trigger's stop is the handle's face: squeeze it flush against the face, where it reads 0.4 deg,
 and it opens toward negative angles). Where each stop is and how its angle was found, with CAD pictures:
-[`stops/`](stops/README.md). One joint at a time, limp:
+[`stops/`](stops/README.md). J1 stops on both sides: use the stop it reaches turning clockwise seen from above (it reads
+-97.49 deg), because on the other side its zero is about 234 deg off. One joint at a time, limp:
 
 ```
 mode limp

@@ -135,7 +135,7 @@ the firmware's model generator writes next to the simulators' model.
 | Actuators | 7 × Feetech HLS3606 (6 kg·cm stall at 6 V, 1:205, 12-bit absolute encoder), current mode |
 | Bus | one half-duplex serial bus at 1 Mbit/s |
 | Controller | Olimex ESP32-POE2: 250 Hz control loop, Ethernet with PoE, the servos powered from its PoE supply, web UI, OTA updates |
-| J2 counterbalance | zero-free-length cable spring: needed when the servos run from +5VP (PoE), optional with a separate supply |
+| J2 counterbalance | zero-free-length cable spring: needed, because the servos run from PoE (+5VP, 1.5 A) |
 
 </details>
 

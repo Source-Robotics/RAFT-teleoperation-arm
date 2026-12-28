@@ -1,7 +1,8 @@
 # Assembling RAFT
 
-From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../BOM.md). After the last step, the
-[bring-up guide](../firmware/docs/bringup.md) takes over: flashing, calibration at the stops, first torque.
+From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../BOM.md). The
+[bring-up guide](../firmware/docs/bringup.md) has the servo IDs and the firmware, which come first, on the table. After
+the last step it takes over again: calibration at the stops, first torque.
 
 ![The parts of RAFT](images/00_arm.png)
 
@@ -15,9 +16,12 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
   does not matter). Print from the [STEP files](../STEP%20files): PrusaSlicer, Bambu Studio and OrcaSlicer open them
   directly.
 - **Print four ESP32-POE2 mounting spacers:** [`Spacer.STEP`](../STEP%20files/Spacer.STEP), 3 mm high.
-- **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. It is easiest to
-  set them before they go into the arm: follow [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids),
-  one servo at a time, then put a label with its joint on each servo.
+- **Number the servos first.** All seven servos share one bus, so each needs its own ID, 0 to 6. Set them on the table,
+  before they go into the arm: follow [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids), one servo at
+  a time, and put a label with its joint on each servo's lead. Then
+  [load the firmware](../firmware/docs/bringup.md#4-flash-and-watch-the-boot) and
+  [test all seven over PoE](../firmware/docs/bringup.md#6-open-the-web-ui-and-read-the-servos). USB is needed only for
+  the IDs and the firmware; the arm itself runs on PoE.
 
   | Joint | J1 base | J2 shoulder | J3 elbow | J4 | J5 | J6 | J7 trigger |
   |---|---|---|---|---|---|---|---|
@@ -191,8 +195,8 @@ freely without rubbing or pulling.
 
 ## Wiring
 
-The ESP32-POE2 powers the servos from its PoE supply, all on its 26-pin EXT1 header. The full wiring, the bench
-variant on USB and the power budget are in [bring-up step 2](../firmware/docs/bringup.md#2-wiring). In short:
+The ESP32-POE2 powers the servos from PoE, all on its 26-pin EXT1 header. The full wiring, how one servo gets its power
+on the table for its ID, and the power budget are in [bring-up step 2](../firmware/docs/bringup.md#2-wiring). In short:
 
 ```
   EXT1 pin 3  (+5VP, 5 V 1.5 A from PoE) --[switch]--> TTLinker VIN
@@ -215,14 +219,15 @@ variant on USB and the power budget are in [bring-up step 2](../firmware/docs/br
 
 ## After assembly
 
-1. **Check the IDs on the bus.** With all seven connected, the scan in
-   [bring-up step 3](../firmware/docs/bringup.md#3-check-the-servo-ids) must show IDs 0 to 6, each answering 5 of 5.
-2. **Flash the firmware and bring it up.** Follow [bring-up step 4](../firmware/docs/bringup.md#4-flash-and-watch-the-boot) onward.
+1. **Spring.** Mount the J2 counterbalance while the power is off. The arm needs it, because the servos run from PoE
+   ([bring-up 2.6](../firmware/docs/bringup.md#26-power-budget-on-5vp)): [`firmware/docs/spring_mount.md`](../firmware/docs/spring_mount.md).
+2. **Switch on and check the servos.** Switch the arm on over PoE
+   ([bring-up step 14](../firmware/docs/bringup.md#14-running-on-its-own-poe)). All seven servos must answer on the web
+   UI's Servos page, each with the ID of its joint ([bring-up step 6](../firmware/docs/bringup.md#6-open-the-web-ui-and-read-the-servos)).
 3. **Zero at the stops.** Capture each joint at its mechanical stop once
    ([bring-up step 8](../firmware/docs/bringup.md#8-zero-at-the-stops)). Redo a joint only when its servo, its horn or
    its stop screw was taken off.
-4. **Spring.** The J2 counterbalance, needed when the servos run from +5VP (PoE), optional with a separate supply
-   ([bring-up 2.6](../firmware/docs/bringup.md#26-power-budget-on-5vp)): [`firmware/docs/spring_mount.md`](../firmware/docs/spring_mount.md).
+4. **First torque.** Go on with [bring-up step 9](../firmware/docs/bringup.md#9-first-torque-at-half-gravity).
 
 The pictures are rendered from the arm's 3D model (the simulators' model in `firmware/tools/sim/model`) by
 [`tools/render_assembly.py`](../tools/render_assembly.py). Run it again after a CAD change. The ESP32-POE2 is part of

@@ -104,7 +104,7 @@ Once the arm is calibrated (`docs/calibration.md`), the firmware's own link can 
 fake_rcb_server.exe --bind 0.0.0.0
 ```
 
-Allow it through the firewall, then type `teleop_start <this-pc-ip>` on the ESP32's console. The fake follower
+Allow it through the firewall, then type `teleop_start <this-pc-ip>` in the web UI's Console. The fake follower
 tracks the leader with a 30 ms lag.
 
 ## Probe options

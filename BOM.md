@@ -20,10 +20,11 @@ The bench items the bring-up uses besides these are at the end.
 
 | Diameter / Type | Length | Quantity | Description | Link |
 |-----------------|--------|----------|-------------|------|
-| M2 | 4 or 5 mm | 28 used | Use the 4 screws supplied with each servo to fasten the next printed part to its horn. Keep extra screws as spares. | |
-| M3 | 8 mm | 25 | The ESP32-POE2 under the Electronics case (4), the Base under the Electronics case (4), the lids (4 on the Electronics lid, 2 each on the Shoulder and Elbow lids) and the 4 joint stops: a printed part stops against the screw at the joint's limit. 20 used, plus 5 spare | |
+| M2 | 4 or 5 mm | 23 used | Use the screws supplied with each servo to fasten the next printed part to its horn: 4 per horn, 3 for the Gripper handle. The Gripper trigger needs the longer ones below. Keep extra screws as spares. | |
+| M2 | 10 mm | 4 | Fasten the Gripper trigger to its horn. Not supplied with the servos | |
+| M3 | 8 mm | 25 | The ESP32-POE2 under the Electronics case (4), the Base under the Electronics case (4), the lids (4 on the Electronics lid, 2 each on the Shoulder and Elbow lids), the J2 spring (1, holds its hook on the Upper arm) and the 5 joint stops: a printed part stops against the screw at the joint's limit. The 5 stop screws need a socket head (DIN 912, 5.5 mm wide and 3 mm high, 2.5 mm hex key): with a lower head J6 does not stop at all and J1 stops too late. 22 used, plus 3 spare | |
 | Servo mounting screws | | 4 supplied per servo | Secure the servo body in the printed housing. | |
-| Horn centre screw | | 1 supplied per servo | Secures the horn to the loose servo before the servo goes into its housing. | |
+| Horn centre screw | | 1 supplied per servo | Secures the horn to the servo, after the servo is screwed into its housing. J2 is the exception: its horn goes on first. | |
 
 ---
 
@@ -51,7 +52,8 @@ when the servos run from a separate supply.
 |------|----------|-------------|------|-----------------|
 | Extension spring | 1 | 0.8 mm stainless wire, 6 mm outside, 35 mm long: pick that variant (sold in packs of 5). The 40 mm one is the softer option. The listing gives no rate: about 0.79 N/mm, measure it before fitting ([`firmware/docs/spring_mount.md`](firmware/docs/spring_mount.md)) | [Link](https://www.aliexpress.com/item/1005004052186320.html?cn=%7B%22c%22%3A%22NgewdvyPA4UybATE1782475394%22%2C%22e%22%3A%221020%22%7D&aff_fcid=0a03354edfdb4792a4dc2c3c1de7bb6d-1793893871132-05974-6mia6uv&aff_fsk=6mia6uv&aff_platform=aaf&sk=6mia6uv&aff_trace_key=0a03354edfdb4792a4dc2c3c1de7bb6d-1793893871132-05974-6mia6uv&terminal_id=6f6a07bafed64133a81ef5a35dd2a6fa&afSmartRedirect=y) | [Link](BOM%20reference%20images/extension_spring.jpg) |
 | Kevlar line 0.5 mm | 0.3 m | Braided aramid (Kevlar) line, 0.5 mm, 80 lb: pick the "80LB 0.5mm" variant (15 m spool). Runs from the spring over the eyelet to the anchor | [Link](https://s.click.aliexpress.com/e/_c3DjfEWp) | [Link](BOM%20reference%20images/braided_line.jpg) |
-| Eyelet | 1 | M3 × 0.5 eye screw, carbon steel, 4 mm thread (pack of 50), screwed into the eyelet standoff. A ceramic thread-guide ring or a 2–3 mm slice of 2 × 4 mm PTFE tube works too ([picture](BOM%20reference%20images/eyelet.png)). Keep the loop smooth: a burr frays the line | [amazon.de](https://www.amazon.de/dp/B0CMZTY2QL?tag=sourcerobotic-20) | [Link](BOM%20reference%20images/eye_screw.png) |
+| Eye screw | 1 | M3 × 0.5 eye screw, carbon steel, 4 mm thread (pack of 50), screwed into the brass insert in the Shoulder's post. It is the anchor: the line is tied to its ring. Keep the ring smooth: a burr frays the line. The eyelet the line runs through is not this screw but the printed hole on the Upper arm: make its edges round and smooth. A ceramic thread-guide ring or a 2–3 mm slice of 2 × 4 mm PTFE tube works there too, in a wider hole ([picture](BOM%20reference%20images/eyelet.png)) | [amazon.de](https://www.amazon.de/dp/B0CMZTY2QL?tag=sourcerobotic-20) | [Link](BOM%20reference%20images/eye_screw.png) |
+| Brass insert | 1 | M3, 5 mm long, 4.5 mm outside. Melted into the hole in the top of the Shoulder's curved post, level with it; the eye screw goes into it | [Link](https://s.click.aliexpress.com/e/_c2RX6lzp) | |
 
 ---
 

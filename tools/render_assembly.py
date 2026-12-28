@@ -387,7 +387,7 @@ def main():
     lid = ["base_lid", *screws("lid")]
     m2 = "4 × supplied M2"
     step("01_base", "1a", "J1 servo with its horn fitted", plate, ghost=["base_link_printed"],
-         labels=[(f"servo_{J['J1']}", "J1 servo, ID 0", (-300, 140)), (hJ("J1"), "Horn secured first", (190, -100)),
+         labels=[(f"servo_{J['J1']}", "J1 servo, ID 0", (-300, 140)), (hJ("J1"), "Horn, after the 4 servo screws", (190, -100)),
                  ("base_link_printed", "Electronics case", (260, 150))], az=130, el=-26, margin=1.48)
     # Mount and wire the board while the underside of the case is accessible.
     # Screw order: back left, front left, back right, front right (BASE_SCREWS).
@@ -419,7 +419,7 @@ def main():
     elbow = ["link3_printed", *servo_set("J3"), *servo_set("J4"), hJ("J3"), hJ("J4"), *stops("link3")]
     step("04a_elbow_servos", "4a", "J3 and J4 servos and stop screw into the Elbow", elbow, ghost=["link3_printed"],
          labels=[(f"servo_{J['J3']}", "J3 servo, ID 2", (-310, 210)), (f"servo_{J['J4']}", "J4 servo, ID 3", (230, -230)),
-                 (hJ("J3"), "J3 horn already fitted", (-290, -90)), (hJ("J4"), "J4 horn already fitted", (250, -70)),
+                 (hJ("J3"), "J3 horn, after the servo screws", (-290, -90)), (hJ("J4"), "J4 horn, after the servo screws", (250, -70)),
                  *[(n, "M3 × 8 stop screw", (240, 120)) for n in stops("link3")]], az=150, el=-22, margin=1.6)
     # the elbow, with both servos in it, goes onto the upper arm through J3's horn: it moves from the horn toward its servo
     step("04b_elbow_on", "4b", "Elbow onto the Upper arm", [], move=elbow, along=-away("J3"), dist=0.055, at=hJ("J3"),
@@ -429,22 +429,22 @@ def main():
          labels=[("link4_printed", "Lower arm", (200, -170)), (hJ("J4"), m2, (-250, 120))], at=hJ("J4"), az=130, el=-22)
     step("05b_j5_servo", "5b", "J5 servo and stop screw into the Lower arm", [*servo_set("J5"), hJ("J5"), *stops("link4")],
          ghost=["link4_printed"],
-         labels=[(f"servo_{J['J5']}", "J5 servo, ID 4", (-320, 140)), (hJ("J5"), "Horn secured first", (220, -110)),
+         labels=[(f"servo_{J['J5']}", "J5 servo, ID 4", (-320, 140)), (hJ("J5"), "Horn, after the 4 servo screws", (220, -110)),
                  *[(n, "M3 × 8 stop screw", (240, 90)) for n in stops("link4")]], az=130, el=-22)
     step("06a_wrist", "6a", "Wrist onto J5's horn", ["link5_printed"], move=["link5_printed"], along=away("J5"), dist=0.05,
          labels=[("link5_printed", "Wrist", (220, -150)), (hJ("J5"), m2, (-260, 120))], at=hJ("J5"), az=130, el=-22)
     step("06b_j6_servo", "6b", "J6 servo and stop screw into the Wrist", [*servo_set("J6"), hJ("J6"), *stops("link5")],
          ghost=["link5_printed"],
-         labels=[(f"servo_{J['J6']}", "J6 servo, ID 5", (-320, 150)), (hJ("J6"), "Horn secured first", (220, 110)),
+         labels=[(f"servo_{J['J6']}", "J6 servo, ID 5", (-320, 150)), (hJ("J6"), "Horn, after the 4 servo screws", (220, 110)),
                  *[(n, "M3 × 8 stop screw", (220, -160)) for n in stops("link5")]], az=130, el=-22)
     step("07a_handle", "7a", "Gripper handle onto J6's horn", ["link6_printed"], move=["link6_printed"], along=away("J6"), dist=0.055,
-         labels=[("link6_printed", "Gripper handle", (210, -190)), (hJ("J6"), m2, (-260, 120))], at=hJ("J6"), az=130, el=-20)
+         labels=[("link6_printed", "Gripper handle", (210, -190)), (hJ("J6"), "3 × supplied M2", (-260, 120))], at=hJ("J6"), az=130, el=-20)
     step("07b_j7_servo", "7b", "Trigger servo into the handle", [*servo_set("J7"), hJ("J7")],
          ghost=["link6_printed"],
-         labels=[(f"servo_{J['J7']}", "Trigger servo, ID 6", (-330, -150)), (hJ("J7"), "Horn secured first", (230, 110))],
+         labels=[(f"servo_{J['J7']}", "Trigger servo, ID 6", (-330, -150)), (hJ("J7"), "Horn, after the 4 servo screws", (230, 110))],
          az=115, el=-20, margin=2.6)
     step("08_trigger", "8", "Gripper trigger onto its horn", ["gripper_trigger_printed"], move=["gripper_trigger_printed"],
-         along=away("J7"), dist=0.045, labels=[("gripper_trigger_printed", "Gripper trigger", (230, 120)), (hJ("J7"), m2, (-260, -130))],
+         along=away("J7"), dist=0.045, labels=[("gripper_trigger_printed", "Gripper trigger", (230, 120)), (hJ("J7"), "4 × M2 × 10", (-260, -130))],
          at=hJ("J7"), az=130, el=-20)
     step("09_base_lid", "9", "Electronics lid", lid, move=["base_lid"], along=UP, dist=0.03,
          more=[(screws("lid"), UP, 0.06, screws("lid")[0])], only=[*plate, *board_mount, *bottom, *lid],

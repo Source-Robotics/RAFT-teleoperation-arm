@@ -23,15 +23,21 @@ From printed parts to a wired arm, in order. The parts list is in [`BOM.md`](../
   |---|---|---|---|---|---|---|---|
   | Servo ID | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 
-- **Tools.** Screwdrivers for the M2 and M3 screws and for the screws that come with the servos.
+- **Tools.** Screwdrivers for the M2 and M3 screws and for the screws that come with the servos, and a 2.5 mm hex key
+  for the stop screws.
 
 ## How it goes together
 
 Use this order at each joint.
 
-1. Attach the horn to the loose servo with the supplied centre screw.
-2. Fit the servo and horn into the printed housing. Use the four mounting screws supplied with the servo to secure its body.
-3. Fasten the next printed part to the horn with the four supplied M2 screws (4 or 5 mm).
+1. Fit the servo into the printed housing. Use the four mounting screws supplied with the servo to secure its body. The
+   horn is not on yet, so the screwdriver stands straight.
+2. Attach the horn to the servo with the supplied centre screw.
+3. Fasten the next printed part to the horn with the four supplied M2 screws (4 or 5 mm). The Gripper handle takes three.
+   The Gripper trigger takes 4 × M2 × 10, which are not supplied with the servos.
+
+J2 is the exception: its horn goes on first, while the servo is still loose, because in the Shoulder the centre screw is
+out of reach.
 
 | Joint | Servo ID | Servo sits in | Its horn carries |
 |---|---|---|---|
@@ -43,9 +49,11 @@ Use this order at each joint.
 | J6 | 5 | Wrist | Gripper handle |
 | J7 | 6 | Gripper handle | Gripper trigger |
 
-**Stop screws.** Each joint has a mechanical stop at the end of its range. J1 stops on a block of the Electronics case and the
-trigger against the handle's face; the other joints stop where a part runs into its neighbour or into one of the four
-M3 × 8 stop screws (steps 2b, 4a, 5b and 6b). Where each stop is: [`firmware/docs/stops/`](../firmware/docs/stops/README.md).
+**Stop screws.** Each joint has a mechanical stop at the end of its range. J1 stops on both sides at its stop
+screw: the Shoulder runs into the screw's head either way. The calibration uses the side reached turning clockwise
+seen from above. The trigger stops against the handle's face; the other joints stop where a part runs into its neighbour
+or into a stop screw. There are five M3 × 8 stop screws with a socket head (steps 1a, 2b, 4a, 5b and 6b). Where each stop is:
+[`firmware/docs/stops/`](../firmware/docs/stops/README.md).
 The firmware knows the angle of every stop (`firmware/src/main/arm_design.h`), and the calibration captures each
 joint's zero against it. So:
 - Screw every stop screw fully home before the calibration, and leave it that way.
@@ -73,8 +81,9 @@ A see-through part has a servo going into it. A part drawn away from the arm goe
 
 ### 1. J1 servo, ESP32-POE2 and Base
 
-**1a.** Attach the J1 horn to the loose J1 servo (ID 0) with its supplied centre screw. Fit the servo into the
-Electronics case using its four supplied mounting screws. Route the servo cable down into the controller space.
+**1a.** Fit the J1 servo (ID 0) into the Electronics case using its four supplied mounting screws. Then attach its horn
+with the supplied centre screw. Screw the M3 × 8 stop screw into the small round post beside the horn, as
+far as it goes; the picture does not show this screw. Route the servo cable down into the controller space.
 
 ![Step 1a. J1 servo with the horn fitted in the Electronics case](images/01_base.png)
 
@@ -113,9 +122,9 @@ Hold the Upper arm upright. Fix its lower end to J2's horn with the four M2 scre
 
 ### 4. Elbow
 
-**4a.** Fit the horns to the loose J3 (ID 2) and J4 (ID 3) servos using their supplied centre screws. Install the two
-servo and horn assemblies in the Elbow. Secure each servo with its four supplied mounting screws. Screw in the
-M3 × 8 stop screw. Close the Elbow with its lid and 2 × M3 × 8.
+**4a.** Install the J3 (ID 2) and J4 (ID 3) servos in the Elbow. Secure each servo with its four supplied mounting
+screws. Then attach their horns with the supplied centre screws. Screw in the M3 × 8 stop screw. Close the Elbow with
+its lid and 2 × M3 × 8.
 
 ![Step 4a](images/04a_elbow_servos.png)
 
@@ -130,8 +139,8 @@ the J3 servo.
 
 ![Step 5a](images/05a_lower_arm.png)
 
-**5b.** Attach the J5 horn to the loose J5 servo (ID 4) with its supplied centre screw. Install the servo and horn in
-the Lower arm using the four supplied mounting screws. Screw in the M3 × 8 stop screw.
+**5b.** Install the J5 servo (ID 4) in the Lower arm using the four supplied mounting screws. Then attach its horn with
+the supplied centre screw. Screw in the M3 × 8 stop screw.
 
 ![Step 5b](images/05b_j5_servo.png)
 
@@ -141,25 +150,26 @@ the Lower arm using the four supplied mounting screws. Screw in the M3 × 8 stop
 
 ![Step 6a](images/06a_wrist.png)
 
-**6b.** Attach the J6 horn to the loose J6 servo (ID 5) with its supplied centre screw. Install the servo and horn in
-the Wrist using the four supplied mounting screws. Screw in the M3 × 8 stop screw.
+**6b.** Install the J6 servo (ID 5) in the Wrist using the four supplied mounting screws. Then attach its horn with the
+supplied centre screw. Screw in the M3 × 8 stop screw.
 
 ![Step 6b](images/06b_j6_servo.png)
 
 ### 7. Gripper handle
 
-**7a.** Fix the Gripper handle to J6's horn with the four M2 screws supplied with the J6 servo.
+**7a.** Fix the Gripper handle to J6's horn with three of the M2 screws supplied with the J6 servo.
 
 ![Step 7a](images/07a_handle.png)
 
-**7b.** Attach the trigger horn to the loose trigger servo (ID 6) with its supplied centre screw. Install the servo
-and horn in the handle using the four supplied mounting screws.
+**7b.** Install the trigger servo (ID 6) in the handle using the four supplied mounting screws. Then attach its horn with
+the supplied centre screw.
 
 ![Step 7b](images/07b_j7_servo.png)
 
 ### 8. Gripper trigger onto its horn
 
-Fix the Gripper trigger to the trigger servo's horn with the four M2 screws supplied with that servo.
+Fix the Gripper trigger to the trigger servo's horn with 4 × M2 × 10, from below through the trigger into the horn. Any
+head fits. They are not supplied with the servos: the supplied M2 screws are too short for the 6 mm of plastic here.
 
 ![Step 8](images/08_trigger.png)
 

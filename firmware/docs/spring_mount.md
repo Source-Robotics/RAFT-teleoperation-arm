@@ -15,7 +15,7 @@ bracket's frame). **CS3** = "Coordinate System3" (on the J3 axis, the upper arm'
 | J2 axis | 14.3 0 13 (line along X) | CS2 origin | reference |
 | Upper-arm bar outer face | X = -13.9 (plane) | CS2 z = -28.2 | everything below sits outside this face |
 | Cable plane | X = -18.7 (plane) | CS2 z = -33, CS3 z = +33 | 4.8 mm outside the bar face (Springs Online: -35) |
-| Anchor A, top of the post | -18.7 13.0 13.0 | CS2 (0, -13, -33) | 13 mm above the J2 axis (SO: 16) |
+| Anchor A, ring of the eye screw in the post | -18.7 13.0 13.0 | CS2 (0, -13, -33) | 13 mm above the J2 axis (SO: 16) |
 | Crossing plate | Y = -13.5, X -7.1 .. -18.7, Z 13 | CS2 y = 13.5, z -21.4 .. -33 | 3 mm thick, ~8 mm wide |
 | Eyelet B | -18.7 20.0 13.0 | CS3 (-80, 0, 33) | 20 mm up the arm from J2 (SO: 27) |
 | Spring pin F | -18.7 101.0 13.0 | CS3 (1, 0, 33) | 1 mm past the J3 axis (SO: 103 -> CS3 x = 3) |
@@ -26,21 +26,24 @@ bracket's frame). **CS3** = "Coordinate System3" (on the J3 axis, the upper arm'
    in its own plane over J2 = -105..+130 deg, except straight below the axis. So the plate leaves the
    bracket's outer face (CS2 z = -21.4) *below* the axis, in the 6 mm gap between the bar's rounded end
    (10.5 mm below the axis) and the base top (16.8 mm below): a 3 mm plate centred 13.5 mm below the axis.
-   At the cable plane it turns up into a 4 mm post that ends 13 mm above the axis. The cable ties to its top
-   (a 1.5 mm hole or a small screw head). The post rotates with J1 over the base: keep the plate's
-   underside clear of the base top (1.8 mm in the model).
+   At the cable plane it turns up into a post with a brass insert in its top, and the M3 eye screw (the BOM's)
+   goes into it. The cable ties to the ring of the eye screw: the middle of the ring is 13 mm above the axis.
+   The post rotates with J1 over the base: keep the plate's underside clear of the base top (1.8 mm in the model).
 2. **Upper arm bar (link2): eyelet standoff.** On the outer face, 20 mm from the J2 axis, a standoff
    reaching to the cable plane carrying a short, smooth ring, hole axis along the arm. The cable runs along
    the arm through it and on to the anchor. It leaves the ring at up to 40.5 deg to either side (largest at
    J2 = +-50 deg, where the angle is asin(13/20); 36 deg on the Springs Online mount). A short ring with both
-   edges rounded is enough, no pulley. Good parts: a ceramic snap-in thread-guide eyelet (alumina, about 2 mm
-   bore, pressed into a hole in the standoff), an M3 eye screw (the BOM's) screwed into the
-   standoff, or a 2-3 mm slice of 2 x 4 mm PTFE Bowden tube pressed into a 4 mm hole with both ends countersunk. Not a long tube, which would bend the cable over its sharp end, and
-   not a bare printed hole or a raw metal edge, which wear or fray the line. With a friction coefficient
-   around 0.1 the ring changes the spring torque by about +-3.5 % depending on the direction of motion, at
-   most about 6 mNm, well below the servo friction.
+   edges rounded is enough, no pulley. Good parts: the standoff's own printed hole with both edges made
+   round and smooth, a ceramic snap-in thread-guide eyelet (alumina, about 2 mm bore, pressed into a hole in the
+   standoff), or a 2-3 mm slice of 2 x 4 mm PTFE Bowden tube pressed into a 4 mm hole with both ends
+   countersunk. Not a long tube, which would bend the cable over its sharp end, and not a rough printed hole or
+   a raw metal edge, which wear or fray the line. With a friction coefficient around 0.1 the ring changes the
+   spring torque by about +-3.5 % depending on the direction of motion, at most about 6 mNm, well below the
+   servo friction.
 3. **Upper arm bar (link2): spring pin.** A 3 mm pin on the outer face at 101 mm from the J2 axis, standing
-   out to the cable plane plus 2.5 mm, for the spring's fixed eyelet. The spring lies along the bar's outer
+   out to the cable plane plus 2.5 mm, for the spring's fixed eyelet. On the published Upper arm this pin is an M3 x 8
+   screw (the BOM's) in the hole on the J3 axis, 100 mm from the J2 axis: leave its head about 1 mm out, so that the
+   eyelet can turn. The spring lies along the bar's outer
    face with its moving end toward J2. At the zero pose the federnshop springs are 38-52 mm long
    pin-to-pin; they stretch to at most 75 mm at 135 deg tilt (room: 77 mm).
 4. **Cable:** about 0.5 mm braided line (the BOM's Kevlar braid, or Dyneema or braided fishing line). Set its length so that with the upper

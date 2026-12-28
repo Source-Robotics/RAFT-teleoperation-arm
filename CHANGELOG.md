@@ -4,9 +4,11 @@
 
 - **Assembly drawings.** Step 1b shows the four printed ESP32-POE2 spacers (`STEP files/Spacer.STEP`). Step 2a shows the Shoulder open,
   and step 2b shows the lid going on after the J2 servo and horn.
-- **Assembly order.** Fit each horn to its loose servo with its supplied centre screw before installing the servo.
+- **Assembly order.** Screw each servo into its housing first, then fit its horn with the supplied centre screw. J2 is
+  the exception: its horn goes on the loose servo.
   The ESP32-POE2 and Base go into the case immediately after the J1 servo. The assembly drawings and BOM identify
-  the supplied mounting screws and the four supplied M2 screws per horn.
+  the supplied mounting screws and the M2 screws of each horn: four supplied ones, three at the Gripper handle, and
+  4 × M2 × 10 (not supplied) at the Gripper trigger. Step 1a adds the J1 stop screw.
 - **Left- or right-hand handle.** Settings, This arm, Handle (`set_hand`): a left-hand arm is the right one's mirror
   image, with the Gripper handle and the Gripper trigger printed mirrored (assembly manual, step 8). The firmware
   turns the trigger servo the other way round, uses the mirrored handle and trigger hinge in the gravity model and
@@ -28,8 +30,8 @@
 - **Assembly manual and BOM for the new base.** Step 1b fixes the ESP32-POE2 under the Electronics case with
   4 × M3 × 8, its parts facing down. Step 1c adds the Base under it (4 × M3 × 8 through the case's floor). Step 9 closes
   the Electronics lid with 4 × M3 × 8. Every picture is rendered again from the new model;
-  `tools/render_assembly.py` takes the board from the base's mesh and draws these screws at the holes in the CAD. BOM: 25 M3 × 8 (20 used), 33 M2 (the board's
-  three M2 are gone), the ESP32-POE2's picture and its user manual in `datasheets/`.
+  `tools/render_assembly.py` takes the board from the base's mesh and draws these screws at the holes in the CAD. BOM: 25 M3 × 8 (22 used, five of them stop screws with a socket head), 23 supplied M2 and
+  4 × M2 × 10 (the board's three M2 are gone), an M3 brass insert for the J2 spring's eye screw, the ESP32-POE2's picture and its user manual in `datasheets/`.
 - **Olimex ESP32-POE2.** The `main_poe2` build (and `main_poe2_ota`, `test_ethernet_poe2`) sets the Ethernet up for
   the ESP32-POE2, whose WROVER-E module keeps GPIO16/17 for its PSRAM and clocks the PHY from GPIO0. The `main` build
   stays as it was for the first arm's ESP32-PoE. The boot log and the web UI's hello name the board. Wiring on the
@@ -84,9 +86,10 @@
   its stop again after this update. The teleoperation placeholders follow: open -40 deg, closed 0.
 - **New damping defaults in Gravity mode**, tuned on the rebuilt arm with the J2 spring: J1 0.015, J3 0.08, J5 0.04,
   J6 0.03 and the trigger 0.055 Nm s/rad (were J5 0.03, J6 0.02, trigger 0.035); J2 and J4 none.
-- **BOM, J2 counterbalance:** the line is a 0.5 mm braided Kevlar (aramid) line, 80 lb (AliExpress), and the eyelet
-  an M3 eye screw (Amazon.de, pack of 50), with a rendered picture (`BOM reference images/eye_screw.png`); the ceramic
-  thread guide and the PTFE slice stay as alternatives.
+- **BOM, J2 counterbalance:** the line is a 0.5 mm braided Kevlar (aramid) line, 80 lb (AliExpress), tied to
+  an M3 eye screw (Amazon.de, pack of 50) in the Shoulder's post, with a rendered picture (`BOM reference
+  images/eye_screw.png`). It runs through the printed eyelet on the Upper arm; the ceramic thread guide and the PTFE
+  slice stay as alternatives there.
 - **BOM and assembly manual: chaining the servos.** Three of the breakout (splitter) boards from the servos' boxes
   chain the servos; each needs one more 5264-type 3-pin connector soldered on (a new BOM row: 3 connectors).
 - **The BOM's AliExpress springs in the Calibrate page's spring list** (0.8 x 6 x 35 mm first, 790 N/m estimated;

@@ -8,12 +8,11 @@ servo IDs (step 3) and the first firmware (step 4). Do steps 1 to 6 on the table
 Then build the arm ([assembly manual](../../Assembly%20manual/readme.md)), mount the J2 spring (step 13, points 1
 and 2) and go on with step 7.
 
-Steps 1 to 12 and 14 have run on the first arm, and the J2 spring of step 13 is fitted on it and works. Three things on
-the table are new and have not been tried on a RAFT yet: feeding a servo from EXT1 pin 5 (step 3, see 2.2), starting the
-board with the servo switch off and connecting the servos later (step 4), and the test of the seven loose servos over PoE
-(step 6). If one of them does not work for you, please tell us ([Reporting a problem](#reporting-a-problem)). The PAR6
-link (15) has been tested against the MuJoCo simulator, an emulated PAR6 and the RCB runtime's protocol only, not yet on
-a real PAR6.
+Steps 1 to 12 and 14 have run on the first arm, and the J2 spring of step 13 is fitted on it and works. Two things on the
+table are new and have not been tried on a RAFT yet: starting the board with the servo switch off and connecting the
+servos later (step 4), and the test of the seven loose servos over PoE (step 6). If one of them does not work for you,
+please tell us ([Reporting a problem](#reporting-a-problem)). The PAR6 link (15) has been tested against the MuJoCo
+simulator, an emulated PAR6 and the RCB runtime's protocol only, not yet on a real PAR6.
 
 | Phase | What | Takes | Needs PAR6 |
 |---|---|---|---|
@@ -118,9 +117,9 @@ Everything goes to the ESP32-POE2's 26-pin EXT1 header (Olimex user manual rev 2
 ```
 
 On USB, pin 5 may feed other circuits (Olimex user manual, page 16). One servo that stands still takes 20 mA (HLS3606
-datasheet) and the board 50 to 200 mA (Olimex, page 18). That is enough for the IDs, not for moving the arm. Feeding one
-servo from pin 5 was worked out from the data sheets and has not been tried on a RAFT yet. At the end of step 4 the
-switch's lead moves to pin 3 and stays there.
+datasheet) and the board 50 to 200 mA (Olimex, page 18). That is enough for the IDs, not for moving the arm. One
+servo on pin 5 has been tried and works (2026-12-29). At the end of step 4 the switch's lead moves to pin 3 and stays
+there.
 
 ### 2.3 Connections
 

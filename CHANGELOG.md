@@ -10,7 +10,7 @@
   the supplied mounting screws and the M2 screws of each horn: four supplied ones, three at the Gripper handle, and
   4 × M2 × 10 (not supplied) at the Gripper trigger. Step 1a adds the J1 stop screw.
 - **The guides describe RAFT as a PoE device only.** USB is needed once, on the table, for the servo IDs and the first
-  firmware: there EXT1 pin 5 (+5V) feeds one servo at a time (worked out from the data sheets, not tried on a RAFT yet).
+  firmware: there EXT1 pin 5 (+5V) feeds one servo at a time (tried with one servo, 2026-12-29).
   Everything after that runs on PoE: the test of all seven servos on the web UI's Servos page, the bus timing on the
   Health page, calibration, first torque and updates. The separate servo supply is gone from the BOM, with its picture,
   and from the bring-up guide, the assembly manual and the safety page. The J2 spring is no longer optional and goes on before the first

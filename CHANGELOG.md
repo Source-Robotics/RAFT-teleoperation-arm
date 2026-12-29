@@ -13,7 +13,7 @@
   firmware: there EXT1 pin 5 (+5V) feeds one servo at a time (worked out from the data sheets, not tried on a RAFT yet).
   Everything after that runs on PoE: the test of all seven servos on the web UI's Servos page, the bus timing on the
   Health page, calibration, first torque and updates. The separate servo supply is gone from the BOM, with its picture,
-  and from the bring-up guide and the assembly manual. The J2 spring is no longer optional and goes on before the first
+  and from the bring-up guide, the assembly manual and the safety page. The J2 spring is no longer optional and goes on before the first
   start of the built arm.
 - **The side of J1's zero.** The bring-up guide (step 8) and the calibration guide (section 1) say which of J1's two
   stops to use: the one it reaches turning clockwise seen from above, -97.49 deg.

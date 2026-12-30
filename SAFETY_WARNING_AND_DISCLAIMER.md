@@ -22,9 +22,9 @@ IF YOU DO NOT FULLY UNDERSTAND THE RISKS ASSOCIATED WITH ROBOTIC SYSTEMS, DO NOT
 RAFT is a small arm, but it is driven by servos under software control and it commands a larger robot. The
 [bring-up guide](firmware/docs/bringup.md#0-safety-rules) has the rules for each step; these apply always.
 
-- **The servo supply switch is the only hard stop.** Keep it within reach whenever the servos are powered. RAFT has
-  no physical E-stop button. LIMP in the web UI, Esc on the page and `mode limp` on the console switch torque off in
-  software only.
+- **Pulling the network cable is the only hard stop.** Keep one of its plugs within reach whenever the arm is
+  powered. RAFT has no switch and no physical E-stop button. LIMP in the web UI, Esc on the page and `mode limp` on
+  the console switch torque off in software only.
 - **The arm moves by itself.** Align, Hold, the moves to a pose and replays drive the joints without a hand on the
   arm. Keep fingers out of the trigger hinge and the elbow while the arm is under torque.
 - **The arm drops when torque goes off.** LIMP, every fault and a reset cut torque at once. Support the arm when
@@ -33,7 +33,7 @@ RAFT is a small arm, but it is driven by servos under software control and it co
   with its own E-stop within reach of you or a second person. A software or network fault on either side can make
   it move in a way you did not intend.
 - **Electrical.** The servos run from the ESP32-POE2's 5 V PoE output (1.5 A);
-  use leads rated for it, and a switch in the + lead. The ESP32-POE2, like the ESP32-PoE
+  use leads rated for it. The ESP32-POE2, like the ESP32-PoE
   without -ISO, is not isolated: never connect USB while it is powered over Ethernet (PoE), and with PoE anything
   else wired to it must have a floating output. Plug and unplug servos only with the power off.
 - **No login.** The web UI and TCP port 5000 have no password: anyone on the same network can move the arm and,

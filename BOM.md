@@ -36,7 +36,7 @@ The bench items the bring-up uses besides these are at the end.
 | Printed ESP32-POE2 mounting spacers | 4 | One per M3 mounting screw, between the board and the Electronics case. 3 mm high: [`Spacer.STEP`](STEP%20files/Spacer.STEP). | [Assembly step 1b](Assembly%20manual/readme.md#1-j1-servo-esp32-poe2-and-base) | |
 | 5264-type 3-pin connector, 2.5 mm pitch | 3 | The servos are chained with 3 breakout (splitter) boards from the servos' boxes; solder one connector on each as its missing one ([assembly manual, Wiring](Assembly%20manual/readme.md#wiring)) | | |
 | TTLinker mini | 1 | Feetech FE-TTLinker-Mini, the half-duplex bus adapter for the servos (74HC126, 5 V logic). Datasheet: [`datasheets/TTLINKER.pdf`](datasheets/TTLINKER.pdf) | [Link](https://s.click.aliexpress.com/e/_c4Ei0eDP) | [Link](BOM%20reference%20images/TTLinker_mini.jpg) |
-| Power leads, switch | 1 | 0.5 mm² (20 AWG) or thicker, with sockets for the header pins; the switch in the + lead from +5VP (EXT1 pin 3) to TTLinker VIN is the hard stop |  | [Link](BOM%20reference%20images/toggle_switch.jpg) |
+| Power leads | 2 | 0.5 mm² (20 AWG) or thicker, with sockets for the header pins: one from +5VP (EXT1 pin 3) to TTLinker VIN, one from GND (EXT1 pin 2) to TTLinker GND |  |  |
 | PoE+ switch or injector (802.3at) | 1 | Powers the ESP32-POE2 and, through it, the servos over the network cable. The ESP32-POE2 is a class 4 device: its 25 W need PoE+ (802.3af gives 12.95 W). Olimex strongly recommends isolated PoE equipment |  | [Link](BOM%20reference%20images/PoE_injector.jpg) |
 
 ---

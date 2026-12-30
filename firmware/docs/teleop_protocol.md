@@ -253,7 +253,7 @@ Events: bit 0 move done, 1 move overridden by a hand, 2 auto-rest started, 3 fol
 - **Gone servos.** A servo that misses 25 reads in a row (100 ms) counts as gone: the 250 Hz control tick no longer
   waits for its reply or retries it, and every 25th tick (100 ms) it waits for all seven again, to notice a servo that
   comes back. If the control task does not sleep for 25 ticks in a row, it pauses 1 ms. The Arduino network events
-  run on core 0, not on the control task's core (`-DARDUINO_EVENT_RUNNING_CORE=0` in `platformio.ini`). So with the servo power off (the hard stop) or a dead servo, the
+  run on core 0, not on the control task's core (`-DARDUINO_EVENT_RUNNING_CORE=0` in `platformio.ini`). So with the servos without power (a loose lead to VIN) or a dead servo, the
   network still comes up at boot and the serial console keeps working.
 - **Derating.** Torque derates linearly from 60 deg C to 70 deg C.
 - **Calibration runaway.** A sweep that cannot follow its reference stops and goes limp.

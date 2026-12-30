@@ -97,7 +97,7 @@ jack towards the rear. Use 4 × M3 × 8. Each screw goes through the board and s
 
 ![Step 1b. Put four printed spacers between the ESP32-POE2 and the Electronics case](images/01b_esp32.png)
 
-With power disconnected, wire EXT1 to the TTLinker and servo supply switch while the underside is accessible.
+With power disconnected, wire EXT1 to the TTLinker while the underside is accessible.
 Connect the J1 lead to the servo bus. See [Wiring](#wiring).
 
 **1c.** Put the Base under the Electronics case. Fit 4 × M3 × 8 through the four corner holes in the case floor
@@ -199,14 +199,15 @@ The ESP32-POE2 powers the servos from PoE, all on its 26-pin EXT1 header. The fu
 on the table for its ID, and the power budget are in [bring-up step 2](../firmware/docs/bringup.md#2-wiring). In short:
 
 ```
-  EXT1 pin 3  (+5VP, 5 V 1.5 A from PoE) --[switch]--> TTLinker VIN
+  EXT1 pin 3  (+5VP, 5 V 1.5 A from PoE) ------------> TTLinker VIN
   EXT1 pin 2  (GND) ---------------------------------> TTLinker GND
   EXT1 pin 20 (GPIO32) ------------------------------> TTLinker TX1
   TTLinker RX0 --------------------------------------> EXT1 pin 18 (GPIO33)
   TTLinker servo port ---> J1 ---> J2 ---> J3 ---> J4 ---> J5 ---> J6 ---> J7 (trigger)
 ```
 
-- **Power off.** Plug and unplug servo cables only with the servo switch off.
+- **Power off.** Plug and unplug servo cables only with the power off: the network cable unplugged, and on the table
+  the USB cable. The arm has no switch.
 - **Servo plug.** 5264 3-pin: pin 1 GND, pin 2 Vcc, pin 3 signal.
 - **Chaining the servos.** Each HLS3606M has a single lead. The servos are chained with three of the breakout
   (splitter) boards that come in the servos' boxes; each needs one more 5264-type 3-pin connector soldered on before

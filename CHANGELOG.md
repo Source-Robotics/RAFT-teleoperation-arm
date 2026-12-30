@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **No switch in the servo power.** The guides, the BOM and the safety page no longer ask for a switch in the + lead to
+  the TTLinker: +5VP (EXT1 pin 3) goes straight to VIN, and pulling the network cable is the only hard stop. On the
+  table, for the servo IDs, USB is unplugged before a servo is plugged in or out; the firmware is flashed with no servo
+  connected. Over PoE the board and the servos start together.
 - **Assembly drawings.** Step 1b shows the four printed ESP32-POE2 spacers (`STEP files/Spacer.STEP`). Step 2a shows the Shoulder open,
   and step 2b shows the lid going on after the J2 servo and horn.
 - **Assembly order.** Screw each servo into its housing first, then fit its horn with the supplied centre screw. J2 is
@@ -52,7 +56,7 @@
   the whole arm faintly at standby with the moving part bright; the real arm comes back while a capture runs.
 - **A network update that breaks off no longer blocks torque** until a restart: the arm is set limp and torque can go
   on again. It waits 5 s instead of 1 for each piece of an update (several updates broke off at 5-49 % on 2026-12-01).
-- **Silent servos no longer starve the board.** With a servo silent (its supply off, which is the hard stop, or a dead
+- **Silent servos no longer starve the board.** With a servo silent (its supply off or a dead
   lead) every control tick waited for its reply and then retried it, longer than the 4 ms tick, so the control task
   never slept: the serial console stopped mid-line and the network could not come up at boot. A servo that misses
   25 reads in a row now counts as gone: the tick neither waits for nor retries it, and every 100 ms it waits for all

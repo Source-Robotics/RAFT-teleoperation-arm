@@ -76,7 +76,7 @@
 
 | I want to | Go to |
 |---|---|
-| **Build my own** | [BOM](BOM.md) · [STEP files](STEP%20files/) · [print table](3D%20print%20files/RAFT%20Teleop%20Arm%20Print%20Table%20-%20Sheet1.pdf) · [assembly manual](Assembly%20manual/readme.md) |
+| **Build my own** | [BOM](BOM.md) · [STEP files](STEP%20files/) · [print table](3D%20print%20files/RAFT%20Teleop%20Arm%20Print%20Table%20-%20Sheet1.pdf) · [assembly manual](Assembly%20manual/readme.md) · [3D assembly manual](https://docs.source-robotics.com/assembly/raft/) |
 | **Wire it and make it move** | [bring-up guide](firmware/docs/bringup.md) (wiring, servo IDs, flashing, first torque) · [J2 spring](firmware/docs/spring_mount.md) · [calibration](firmware/docs/calibration.md) |
 | **Use the web GUI** | [web GUI guide](firmware/docs/web_ui.md) · [try it on a PC first](firmware/docs/web_ui.md#trying-it-without-the-arm), against a simulated arm |
 | **Teleoperate PAR6** | [PAR6 link test](firmware/docs/rcb_link_test.md) · [protocol](firmware/docs/teleop_protocol.md) (TCP 5000, web socket, the leader frame stream) |

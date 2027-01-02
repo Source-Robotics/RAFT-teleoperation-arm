@@ -22,7 +22,8 @@
 - **The side of J1's zero.** The bring-up guide (step 8) and the calibration guide (section 1) say which of J1's two
   stops to use: the one it reaches turning clockwise seen from above, -97.49 deg.
 - **Left- or right-hand handle.** Settings, This arm, Handle (`set_hand`): a left-hand arm is the right one's mirror
-  image, with the Gripper handle and the Gripper trigger printed mirrored (assembly manual, step 8). The firmware
+  image, with the Gripper handle printed mirrored; the Gripper trigger is the same on both sides and fits both hands
+  (assembly manual, step 8). The firmware
   turns the trigger servo the other way round, uses the mirrored handle and trigger hinge in the gravity model and
   asks for the trigger's stop again; the 3D view draws them mirrored. Stored in a byte that was reserved before, so
   saved settings load as right-handed. Tested in the simulators, not yet on a left-hand arm.

@@ -12,6 +12,7 @@ Each picture keeps its own licence. The CERN-OHL-S and GPL licences of this repo
 | `PoE_injector.jpg` | A PoE injector: data in, data and power out | [deavmi, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Power_over_Ethernet_injector.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `extension_spring.jpg` | An extension spring with a hook at each end | [Jean-Jacques MILAN, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ressort_de_traction_%C3%A0_spires_jointives.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `braided_line.jpg` | Braided fishing line (the BOM's Kevlar braid is sold this way) | [George Chernilevsky, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fishing_lines_2025_G1.jpg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `5264_connector.png` | The 5264-type 3-pin connector with straight pins, the fourth socket of each splitter board | Rendered for RAFT | CERN-OHL-S-2.0, as the rest of the hardware |
 | `eye_screw.png` | M3 eye screw, the anchor of the J2 spring's line: the line is tied to its ring | Rendered for RAFT | CERN-OHL-S-2.0, as the rest of the hardware |
 | `eyelet.png` | Ceramic thread-guide eyelet and a PTFE tube slice, the alternatives to the printed eyelet on the Upper arm | Rendered for RAFT | CERN-OHL-S-2.0, as the rest of the hardware |
 

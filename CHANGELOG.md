@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **BOM: the connector for the splitter boards and the small parts.** The 5264-type 3-pin connector has its shop link and a
+  picture: the one with straight pins. New rows: three loose servo cables, cable ties, cloth tape, spiral wrap and
+  double-sided tape.
 - **No switch in the servo power.** The guides, the BOM and the safety page no longer ask for a switch in the + lead to
   the TTLinker: +5VP (EXT1 pin 3) goes straight to VIN, and pulling the network cable is the only hard stop. On the
   table, for the servo IDs, USB is unplugged before a servo is plugged in or out; the firmware is flashed with no servo

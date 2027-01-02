@@ -34,10 +34,22 @@ The bench items the bring-up uses besides these are at the end.
 |------|----------|-------------|------|-----------------|
 | ESP32-POE2 | 1 | Motor controller, and the servos' power from its PoE supply (+5VP: 5 V, 1.5 A; see the budget in [bring-up 2.6](firmware/docs/bringup.md#26-power-budget-on-5vp)). WROVER-E module: flash the `main_poe2` build. Not isolated: never connect USB while it runs on PoE. User manual: [`datasheets/ESP32-POE2-user-manual.pdf`](datasheets/ESP32-POE2-user-manual.pdf). (The first arm has the ESP32-PoE, WROOM-32: the `main` build) | [Link](https://www.olimex.com/Products/IoT/ESP32/ESP32-POE2/open-source-hardware) | [Link](BOM%20reference%20images/ESP32-POE2.jpg) |
 | Printed ESP32-POE2 mounting spacers | 4 | One per M3 mounting screw, between the board and the Electronics case. 3 mm high: [`Spacer.STEP`](STEP%20files/Spacer.STEP). | [Assembly step 1b](Assembly%20manual/readme.md#1-j1-servo-esp32-poe2-and-base) | |
-| 5264-type 3-pin connector, 2.5 mm pitch | 3 | The servos are chained with 3 breakout (splitter) boards from the servos' boxes; solder one connector on each as its missing one ([assembly manual, Wiring](Assembly%20manual/readme.md#wiring)) | | |
+| 5264-type 3-pin connector, 2.5 mm pitch | 3 | The servos are chained with 3 breakout (splitter) boards from the servos' boxes; solder one connector on each as its missing one ([assembly manual, Wiring](Assembly%20manual/readme.md#wiring)). In the shop choose 3P and "Straight needle" (straight pins, as in the picture); the page opens with 2P. Sold in packs of 20 with plugs and crimp contacts, which you do not need here | [Link](https://s.click.aliexpress.com/e/_c2xSHIxw) | [Link](BOM%20reference%20images/5264_connector.png) |
+| Loose servo cables, a 5264 3-pin plug on both ends | 3 | From the servos' boxes. TTLinker to splitter board 1, board 1 to board 2 (at least 20 cm long), board 2 to board 3 | | |
 | TTLinker mini | 1 | Feetech FE-TTLinker-Mini, the half-duplex bus adapter for the servos (74HC126, 5 V logic). Datasheet: [`datasheets/TTLINKER.pdf`](datasheets/TTLINKER.pdf) | [Link](https://s.click.aliexpress.com/e/_c4Ei0eDP) | [Link](BOM%20reference%20images/TTLinker_mini.jpg) |
 | Power leads | 2 | 0.5 mm² (20 AWG) or thicker, with sockets for the header pins: one from +5VP (EXT1 pin 3) to TTLinker VIN, one from GND (EXT1 pin 2) to TTLinker GND |  |  |
 | PoE+ switch or injector (802.3at) | 1 | Powers the ESP32-POE2 and, through it, the servos over the network cable. The ESP32-POE2 is a class 4 device: its 25 W need PoE+ (802.3af gives 12.95 W). Olimex strongly recommends isolated PoE equipment |  | [Link](BOM%20reference%20images/PoE_injector.jpg) |
+
+---
+
+## Cable fixing
+
+| Type | Quantity | Description | Link | Reference Image |
+|------|----------|-------------|------|-----------------|
+| Cable ties, 2.5 mm wide, about 150 mm long | 3 | One per splitter board. Not wider: the slots in the Electronics case are 3 mm wide | | |
+| Cloth tape | 1 roll | Holds splitter boards 2 and 3 on the Upper arm and the Lower arm | | |
+| Spiral wrap, 6 mm | about 1 m | Around the servo cables at the joints | | |
+| Double-sided tape | 1 piece | Holds the TTLinker mini in the Electronics case | | |
 
 ---
 

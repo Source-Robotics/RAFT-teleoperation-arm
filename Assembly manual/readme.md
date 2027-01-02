@@ -211,8 +211,9 @@ on the table for its ID, and the power budget are in [bring-up step 2](../firmwa
 - **Servo plug.** 5264 3-pin: pin 1 GND, pin 2 Vcc, pin 3 signal.
 - **Chaining the servos.** Each HLS3606M has a single lead. The servos are chained with three of the breakout
   (splitter) boards that come in the servos' boxes; each needs one more 5264-type 3-pin connector, with straight
-  pins, soldered on before use (BOM). Check its contacts against the other three sockets: the wrong way round it
-  swaps GND and the signal.
+  pins, soldered on before use (BOM). The wrong way round it swaps GND and the signal. Check it with two loose
+  cables, one in the new connector and one in another socket: every wire must be joined to the wire of the same
+  colour.
 - **Slack at every joint.** Leave enough cable at each joint that it does not pull when the joint turns from stop to
   stop.
 - **Connectors fully home.** Every connector must click fully home. A loose plug or a poor crimp on the signal wire
